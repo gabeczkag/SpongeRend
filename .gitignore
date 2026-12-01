@@ -28,3 +28,4 @@ mc/versions/*/run/
 .DS_Store
 Thumbs.db
 *.jar
+.env

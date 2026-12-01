@@ -10,6 +10,11 @@
 
 set -euo pipefail
 
+# Load MODRINTH_AUTH_KEY from .env next to this script (or from the environment).
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+[[ -f "$SCRIPT_DIR/.env" ]] && . "$SCRIPT_DIR/.env"
+MODRINTH_TOKEN="${MODRINTH_AUTH_KEY:-${MODRINTH_TOKEN:-}}"
+
 PROJECT_SLUG="spongerend"          # Modrinth project slug
 FABRIC_API_PROJECT_ID="P7dR8mSH"   # required dependency: Fabric API
 JAR_DIR="${JAR_DIR:-mc/build/libs}"   # where collectJars puts the release jars
@@ -22,7 +27,7 @@ MANIFEST=(
   "26.2|1.0.0|26.2"
 )
 
-[[ -n "${MODRINTH_TOKEN:-}" ]] || { echo "Set MODRINTH_TOKEN (https://modrinth.com/settings/pats)"; exit 1; }
+[[ -n "$MODRINTH_TOKEN" ]] || { echo "Set MODRINTH_AUTH_KEY in .env (https://modrinth.com/settings/pats)"; exit 1; }
 
 upload() {
   local mc="$1" modver="$2" game_versions="$3"
