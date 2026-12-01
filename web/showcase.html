@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpongeRend — showcase</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0e14; }
+  canvas { display: block; }
+  #status {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 8%;
+    font-family: "Segoe UI", system-ui, sans-serif; font-size: clamp(15px, 2.2vw, 24px);
+    color: #c9d4e4; text-shadow: 0 2px 10px #000c; pointer-events: none; z-index: 5;
+    text-align: center;
+  }
+  #status b { color: #fde047; }
+  #brand {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+    font-family: "Segoe UI", system-ui, sans-serif; font-size: clamp(22px, 3.4vw, 40px);
+    font-weight: 800; color: #fff; letter-spacing: 2px; text-shadow: 0 2px 12px #000c;
+    pointer-events: none; z-index: 5;
+  }
+  #brand b { color: #fde047; }
+  #hint {
+    position: fixed; bottom: 10px; width: 100%; text-align: center; font-size: 11px;
+    color: #8fa3b8aa; pointer-events: none; z-index: 5;
+  }
+  .bar {
+    position: fixed; left: 0; right: 0; height: 6.5vh; background: #05080d; z-index: 6; pointer-events: none;
+  }
+  #barTop { top: 0; } #barBottom { bottom: 0; }
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 4;
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.55) 100%);
+  }
+  #grain {
+    position: fixed; inset: -50%; pointer-events: none; z-index: 3; opacity: .05;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: grain 1.2s steps(3) infinite;
+  }
+  @keyframes grain {
+    0% { transform: translate(0,0); } 33% { transform: translate(-2%,1%); } 66% { transform: translate(1%,-2%); }
+  }
+</style>
+</head>
+<body>
+<div id="grain"></div>
+<div id="vignette"></div>
+<div class="bar" id="barTop"></div>
+<div class="bar" id="barBottom"></div>
+<div id="brand">Sponge<b>Rend</b></div>
+<div id="status">Uruchamianie instalatora…</div>
+<div id="hint">przeciągnij, żeby obrócić kamerę · scroll = zoom</div>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="tex/textures.js"></script>
+<script src="showcase.js"></script>
+</body>
+</html>
