@@ -1,0 +1,5 @@
+classTweaker	v1	official
+
+# Expose the section update tracker so the visibility watchdog can re-queue
+# single chunks through vanilla's own update path (per-chunk repair).
+accessible field net/minecraft/client/renderer/extract/LevelExtractor sectionUpdateTracker Lnet/minecraft/client/SectionUpdateTracker;

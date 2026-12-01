@@ -1,0 +1,34 @@
+# Changelog
+
+Wszystkie istotne zmiany SpongeRend. Format w duchu Keep a Changelog.
+
+## [1.0.0] - 2026-12-01
+
+### Dodane
+- Rdzeń meshowania w Rust (`spongerend-core`): greedy mesher 16³ sekcji z paddingiem sąsiadów,
+  culling frustum, zero-alloc JNI (`meshSectionInto`), critical regions, thread-local scratch.
+- Adaptacyjny kontroler FPS: tryby **FULL USAGE** i **FPS MODE** (cel 15–240 FPS), budżet
+  rebuildów chunków na tick z korektą po średniej klatek, rozgrzewka po wejściu do świata.
+- **Skip Processor**: drabinka pomijania drogiej pracy (cienie → biome blend → particles →
+  chmury → render scale → frame sim ×X) z detekcją CPU-bound i auto-przywracaniem.
+- **Frame sim ×X** (1–10): renderowanie ułamka realnych klatek przy wspólnym blurze render scale.
+- **Limity zasobów**: RAM (MB, GC z cooldownem), GPU % i VRAM % (odczyty przez nvidia-smi,
+  tylko NVIDIA) z eskalacją Skip Processor po przekroczeniu.
+- **Debug HUD**: tryb, FPS, 1% low, czas klatki z flagą CPU-BOUND, zużycie budżetu chunków,
+  RAM/GPU/VRAM w MB, stan rdzenia Rust, wykres FPS „EKG" z linią celu. Auto-hitboxy tekstu
+  (brak nakładania). Wszystkie widgety przeciągalne (tryb edycji G).
+- **GUI ustawień** (klawisz O): własne widgety (suwaki, przełączniki, przyciski), suwaki
+  target FPS, budżety, skala renderu, frame sim ×X, render/simulation distance, przełączniki
+  tryb/Skip/HUD, strona „Zasoby...".
+- Klawisze: V (tryb), O (GUI), G (edycja HUD).
+- Mixiny dławiące kolejkę rebuildów bez utraty tasków (cancel na HEAD, zliczanie na RETURN)
+  i pomiar czasu klatki (`Minecraft.runTick` TAIL).
+- VisibilityWatchdog: per-chunk requeue przez vanilla `SectionUpdateTracker.setDirty`
+  (bez globalnego re-renderu), pełny log.
+- Benchmarks headless: Rust (`cargo run --release --bin bench`) i JNI end-to-end + symulacja
+  kontrolera (JUnit).
+
+### Bezpieczeństwo stabilności
+- Naprawa „niewidocznych chunków": taski rebuildów nigdy nie są usuwane z kolejki bez wykonania;
+  FPS_MODE nie rusza vanilla recompile quota; pełny reset render data tylko na prawdziwej
+  ścieżce zmiany poziomu.

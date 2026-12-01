@@ -1,0 +1,37 @@
+{
+	"schemaVersion": 1,
+	"id": "spongerend",
+	"version": "${version}",
+	"name": "SpongeRend",
+	"description": "Optimized rendering engine core in Rust with an adaptive FPS controller: FULL USAGE mode for maximum frames and FPS MODE that intelligently throttles chunk meshing to hold a stable frame rate.",
+	"authors": [
+		"gabeczkag"
+	],
+	"contact": {
+		"sources": "https://github.com/gabeczkag/SpongeRend"
+	},
+	"license": "MIT",
+	"icon": "assets/spongerend/icon.png",
+	${access_widener}
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.spongerend.SpongeRend"
+		],
+		"client": [
+			"dev.spongerend.client.SpongeRendClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "spongerend.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "${mc_range}",
+		"java": ">=${java_version}",
+		"fabric-api": "*"
+	}
+}

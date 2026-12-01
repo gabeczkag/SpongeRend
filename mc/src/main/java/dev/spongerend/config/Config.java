@@ -1,0 +1,99 @@
+package dev.spongerend.config;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import dev.spongerend.SpongeRend;
+import dev.spongerend.controller.PerfController;
+import net.fabricmc.loader.api.FabricLoader;
+
+/** User configuration, stored as JSON in {@code config/spongerend.json}. */
+public final class Config {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    /** "FULL_USAGE" or "FPS_MODE". */
+    public String mode = PerfController.Mode.FPS_MODE.name();
+    /** FPS_MODE target in frames per second. */
+    public int targetFps = 60;
+    /** Maximum section rebuilds per tick (FULL_USAGE budget). */
+    public int maxBudget = 24;
+    /** Lower bound for FPS_MODE so the world never freezes. */
+    public int minBudget = 2;
+    /** Show the HUD overlay with mode, FPS graph and budget. */
+    public boolean hud = true;
+    /** FULL_USAGE: auto-offload the CPU when it is the bottleneck (Skip Processor). */
+    public boolean skipProcessor = true;
+    /** How low the Skip Processor may scale the main render target, percent. */
+    public int renderScalePct = 50;
+
+    // Resource caps. 0 = no cap. GPU/VRAM caps need NVIDIA (nvidia-smi).
+    /** Heap MB above which the mod runs GC (cooldown-limited). 0 = off. */
+    public int maxRamMb = 0;
+    /** GPU utilization percent above which Skip Processor escalates. */
+    public int maxGpuPct = 0;
+    /** VRAM used percent above which Skip Processor escalates. */
+    public int maxVramPct = 0;
+    /**
+     * Frame simulation multiplier (1..10): when the Skip Processor ladder
+     * reaches it, the engine renders at target/X real frames and leans on
+     * the render-scale blur for perceived smoothness. 1 = every frame real.
+     */
+    public int frameSimX = 1;
+
+    // HUD widget positions (top-left corners, screen pixels). Draggable in
+    // HUD edit mode (G) and settable from the settings GUI (O).
+    public int panelX = 4;
+    public int panelY = 4;
+    public int graphX = 4;
+    public int graphY = 78;
+
+    /** Live-only: HUD edit mode (drag widgets with the mouse). Never persisted. */
+    public transient boolean hudEditMode;
+
+    public static Config load() {
+        Path file = path();
+        if (Files.notExists(file)) {
+            Config fresh = new Config();
+            fresh.save();
+            return fresh;
+        }
+        try {
+            String json = Files.readString(file);
+            return GSON.fromJson(json, Config.class);
+        } catch (Exception e) {
+            SpongeRend.LOGGER.warn("Could not read {}, using defaults: {}", file, e.toString());
+            return new Config();
+        }
+    }
+
+    public void save() {
+        Path file = path();
+        try {
+            Files.createDirectories(file.getParent());
+            Files.writeString(file, GSON.toJson(this));
+        } catch (IOException e) {
+            SpongeRend.LOGGER.warn("Could not write {}: {}", file, e.toString());
+        }
+    }
+
+    public PerfController.Mode modeEnum() {
+        try {
+            return PerfController.Mode.valueOf(mode);
+        } catch (IllegalArgumentException e) {
+            return PerfController.Mode.FPS_MODE;
+        }
+    }
+
+    /** Skip Processor's lowest allowed render scale, as a fraction (0.25..1). */
+    public double topRenderScale() {
+        return Math.max(0.25, Math.min(1.0, renderScalePct / 100.0));
+    }
+
+    private static Path path() {
+        return FabricLoader.getInstance().getConfigDir().resolve("spongerend.json");
+    }
+}

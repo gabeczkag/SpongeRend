@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"package": "dev.spongerend.client.mixin",
+	"compatibilityLevel": "${mixin_compat}",
+	"client": [
+		"MinecraftFrameTimeMixin",
+		${legacy_throttle_mixin}
+		"MouseHandlerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}

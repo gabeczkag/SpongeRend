@@ -1,0 +1,161 @@
+// Central build script, evaluated once per Stonecutter version node
+// (1.20.1, 1.21.1, 26.2). One codebase, one jar per Minecraft version.
+
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' apply false
+	id 'net.fabricmc.fabric-loom' apply false
+}
+
+def mcVersion = stonecutter.current.version
+def unobfuscated = stonecutter.eval(mcVersion, '>=26.1')
+
+// Per-version dependency versions live in versions/<version>/gradle.properties.
+def versionProps = new Properties()
+rootProject.file("versions/${mcVersion}/gradle.properties").withInputStream { versionProps.load(it) }
+versionProps.each { key, value -> project.ext.set(key, value) }
+def javaVersion = (project.java_version as String).toInteger()
+
+apply plugin: unobfuscated ? 'net.fabricmc.fabric-loom' : 'net.fabricmc.fabric-loom-remap'
+apply plugin: 'maven-publish'
+
+version = project.mod_version
+base {
+	archivesName = "spongerend-mc${mcVersion}"
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	if (unobfuscated) {
+		implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	} else {
+		mappings loom.officialMojangMappings()
+		modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+		modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	}
+
+	testImplementation platform('org.junit:junit-bom:5.13.4')
+	testImplementation 'org.junit.jupiter:junit-jupiter'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+	useJUnitPlatform()
+	testLogging {
+		showStandardStreams = true
+	}
+	systemProperty 'spongerend.natives.path',
+			rootProject.file('../native/target/release/libspongerend_core.so').absolutePath
+}
+
+processResources {
+	def props = [
+			version        : project.mod_version,
+			mc_range       : project.minecraft_range,
+			java_version   : javaVersion,
+			access_widener : unobfuscated ? '"accessWidener": "spongerend.classtweaker",' : '',
+	]
+	inputs.properties props
+
+	filesMatching('fabric.mod.json') {
+		expand props
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = javaVersion
+	it.options.encoding = 'UTF-8'
+	it.options.compilerArgs += ['-Xmaxerrs', '2000']
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.toVersion(javaVersion)
+	targetCompatibility = JavaVersion.toVersion(javaVersion)
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(javaVersion)
+	}
+}
+
+loom {
+	if (unobfuscated) {
+		accessWidenerPath = rootProject.file('src/main/resources/spongerend.classtweaker')
+	}
+	splitEnvironmentSourceSets()
+
+	mods {
+		"spongerend" {
+			sourceSet sourceSets.main
+			sourceSet sourceSets.client
+		}
+	}
+}
+
+// Build the Rust native core and bundle the shared library into the client jar.
+tasks.register('buildNativeCore', Exec) {
+	description = 'Compiles the Rust native meshing core (cargo build --release).'
+	workingDir = rootProject.file('../native')
+	commandLine 'cargo', 'build', '--release'
+}
+
+def nativesDir = rootProject.layout.buildDirectory.dir("natives-${mcVersion}")
+tasks.register('bundleNatives', Copy) {
+	description = 'Copies built Rust shared libraries into the natives resource dir.'
+	dependsOn 'buildNativeCore'
+	into nativesDir
+	from(rootProject.file('../native/target/release/libspongerend_core.so')) {
+		into 'assets/spongerend/native/linux-x86_64'
+	}
+}
+
+sourceSets.client.resources.srcDir(nativesDir)
+
+tasks.named('processClientResources') {
+	dependsOn 'bundleNatives'
+	// Per-version mixin list: the 26.x queue mixin does not exist pre-26.1,
+	// the legacy throttle mixin does not exist on 26.x.
+	def mixinCompat = unobfuscated ? 'JAVA_25' : (javaVersion == 21 ? 'JAVA_21' : 'JAVA_17')
+	def legacyMixin = unobfuscated ? '' : '"LegacySectionThrottleMixin",'
+	filesMatching('spongerend.client.mixins.json') {
+		expand legacy_throttle_mixin: legacyMixin, mixin_compat: mixinCompat
+	}
+}
+
+tasks.named('sourcesJar') {
+	dependsOn 'bundleNatives'
+	from(rootProject.file('../native/src')) {
+		into 'native/src'
+	}
+	from(rootProject.file('../native/Cargo.toml')) {
+		into 'native'
+	}
+}
+
+// Stonecutter copies sources before processing; natives bundling writes into
+// the same tree, so ordering must be explicit.
+tasks.matching { it.name in ['stonecutterPrepareClient', 'stonecutterPrepare'] }.configureEach {
+	mustRunAfter 'bundleNatives'
+}
+
+// One folder with the release jar of every Minecraft version (run on one node only).
+if (stonecutter.current.version == '26.2') {
+	tasks.register('collectJars', Copy) {
+		group = 'build'
+		description = 'Builds all Minecraft version nodes and collects release jars into build/libs.'
+		dependsOn ':1.20.1:build', ':1.21.1:build', ':26.2:build'
+		into rootProject.layout.buildDirectory.dir('libs')
+		from(rootProject.fileTree('versions') {
+			include '*/build/libs/spongerend-*mc*.jar'
+			exclude '**/*-sources.jar', '**/*-raw.jar'
+		})
+		eachFile { fcd ->
+			def name = fcd.file.name
+			fcd.relativePath = new org.gradle.api.file.RelativePath(true, name)
+		}
+		includeEmptyDirs = false
+	}
+}

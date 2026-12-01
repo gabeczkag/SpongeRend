@@ -1,0 +1,21 @@
+[package]
+name = "spongerend-core"
+version = "0.1.0"
+edition = "2021"
+description = "SpongeRend native core: greedy chunk section mesher for Minecraft (JNI bridge)."
+license = "MIT"
+
+[lib]
+name = "spongerend_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+jni = "0.22"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[features]
+jni_debug = []

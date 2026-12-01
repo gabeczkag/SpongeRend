@@ -1,0 +1,178 @@
+package dev.spongerend.client;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+//? if >=26.1 {
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+//?}
+//? if <26.1 {
+//import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+//?}
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
+//? if >=26.1 {
+import net.minecraft.resources.Identifier;
+//?}
+//? if >=1.21.11 <26.1 {
+//import net.minecraft.resources.Identifier;
+//?}
+//? if <1.21.11 {
+//import net.minecraft.resources.ResourceLocation;
+//?}
+import org.lwjgl.glfw.GLFW;
+
+import dev.spongerend.SpongeRend;
+import dev.spongerend.client.gui.SpongeRendSettingsScreen;
+import dev.spongerend.client.ResourceMonitor;
+import dev.spongerend.config.Config;
+import dev.spongerend.controller.PerfController;
+import dev.spongerend.nativebridge.NativeBridge;
+
+public class SpongeRendClient implements ClientModInitializer {
+    public static final PerfController CONTROLLER = new PerfController();
+    public static Config CONFIG;
+    static final SkipProcessor SKIPPER = new SkipProcessor();
+
+    private static KeyMapping toggleModeKey;
+    private static KeyMapping settingsKey;
+    private static KeyMapping hudEditKey;
+    private static long lastRamGcAt;
+
+    /** Enforces the resource caps; returns true when GPU/VRAM is over cap. */
+    private static boolean checkResourceCaps(Minecraft mc) {
+        boolean over = false;
+
+        if (CONFIG.maxGpuPct > 0 && ResourceMonitor.isNvidiaAvailable()
+                && ResourceMonitor.gpuUtilPct() > CONFIG.maxGpuPct) {
+            over = true;
+            SpongeRend.LOGGER.info("resource cap: GPU {}% > {}%", ResourceMonitor.gpuUtilPct(), CONFIG.maxGpuPct);
+        }
+        if (CONFIG.maxVramPct > 0 && ResourceMonitor.isNvidiaAvailable()
+                && ResourceMonitor.vramUsedPct() > CONFIG.maxVramPct) {
+            over = true;
+            SpongeRend.LOGGER.info("resource cap: VRAM {}% > {}%", ResourceMonitor.vramUsedPct(), CONFIG.maxVramPct);
+        }
+        if (CONFIG.maxRamMb > 0 && ResourceMonitor.ramUsedMb() > CONFIG.maxRamMb) {
+            long now = System.currentTimeMillis();
+            if (now - lastRamGcAt > 30_000) {
+                lastRamGcAt = now;
+                SpongeRend.LOGGER.warn("resource cap: RAM {} MB > {} MB -> requesting GC",
+                        ResourceMonitor.ramUsedMb(), CONFIG.maxRamMb);
+                System.gc();
+            }
+        }
+        return over;
+    }
+
+    @Override
+    public void onInitializeClient() {
+        CONFIG = Config.load();
+        applyConfigToController();
+
+        boolean nativeCore = NativeBridge.ensureLoaded();
+        ResourceMonitor.ensureStarted();
+        SpongeRend.LOGGER.info("SpongeRend client init: native core {} (mode {}, target {} fps)",
+                nativeCore ? "loaded" : "unavailable",
+                CONFIG.modeEnum(), CONFIG.targetFps);
+
+        //? if >=26.1 {
+        KeyMapping.Category category = KeyMapping.Category.register(
+                Identifier.fromNamespaceAndPath(SpongeRend.MOD_ID, "main"));
+        toggleModeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.spongerend.toggle", GLFW.GLFW_KEY_V, category));
+        settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.spongerend.settings", GLFW.GLFW_KEY_O, category));
+        hudEditKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.spongerend.editHud", GLFW.GLFW_KEY_G, category));
+        //?} else {
+        //? if >=1.21.11 {
+        //KeyMapping.Category category = KeyMapping.Category.register(
+        //        Identifier.fromNamespaceAndPath(SpongeRend.MOD_ID, "main"));
+        //toggleModeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.toggle", GLFW.GLFW_KEY_V, category));
+        //settingsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.settings", GLFW.GLFW_KEY_O, category));
+        //hudEditKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.editHud", GLFW.GLFW_KEY_G, category));
+        //?} else {
+        //toggleModeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.toggle", GLFW.GLFW_KEY_V, "key.categories.spongerend"));
+        //settingsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.settings", GLFW.GLFW_KEY_O, "key.categories.spongerend"));
+        //hudEditKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.editHud", GLFW.GLFW_KEY_G, "key.categories.spongerend"));
+        //?}
+        //?}
+
+                ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            PerfController.Mode mode = CONTROLLER.mode();
+            // FPS_MODE keeps vanilla's recompile quota: starving recompiles is
+            // what leaves sections invisible. Throttling is budget-only.
+            int quota = mode == PerfController.Mode.FULL_USAGE ? 64 : -1;
+            int budget = CONTROLLER.tick();
+            RenderThrottle.beginTick(budget, quota);
+
+            // Skip Processor (FULL_USAGE): when the CPU is the bottleneck,
+            // skip heavy per-frame work instead of throttling. Resource caps
+            // (GPU %, VRAM %) feed the same ladder; RAM cap runs GC itself.
+            double budgetMs = 1000.0 / CONFIG.targetFps;
+            boolean resourceBound = checkResourceCaps(client);
+            SKIPPER.tick(client, mode == PerfController.Mode.FULL_USAGE && CONFIG.skipProcessor,
+                    CONTROLLER.currentFps() > 0 ? 1000.0 / CONTROLLER.currentFps() : 0, budgetMs,
+                    resourceBound);
+
+            VisibilityWatchdog.tick(client);
+
+            while (toggleModeKey.consumeClick()) {
+                PerfController.Mode next = mode == PerfController.Mode.FULL_USAGE
+                        ? PerfController.Mode.FPS_MODE
+                        : PerfController.Mode.FULL_USAGE;
+                CONTROLLER.setMode(next);
+                CONFIG.mode = next.name();
+                CONFIG.save();
+                VisibilityWatchdog.onModeSwitch(next);
+                showMode(next);
+            }
+
+            while (settingsKey.consumeClick()) {
+                openScreen(client, new SpongeRendSettingsScreen(null));
+            }
+
+            while (hudEditKey.consumeClick()) {
+                HudLayout.toggleEditMode();
+            }
+        });
+
+        HudOverlay.register();
+    }
+
+    public static void applyConfigToController() {
+        CONTROLLER.apply(CONFIG.modeEnum(), CONFIG.targetFps, CONFIG.maxBudget, CONFIG.minBudget);
+    }
+
+    private static void showMode(PerfController.Mode mode) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            String text = switch (mode) {
+                case FULL_USAGE -> "SpongeRend: FULL USAGE (max rebuild throughput)";
+                case FPS_MODE -> "SpongeRend: FPS MODE (target " + CONFIG.targetFps + " fps)";
+            };
+            //? if >=26.1 {
+            mc.player.sendOverlayMessage(Component.literal(text));
+            //?} else {
+            //mc.player.displayClientMessage(Component.literal(text), true);
+            //?}
+        }
+    }
+    /** Screen opening differs between Minecraft versions. */
+    private static void openScreen(Minecraft mc, net.minecraft.client.gui.screens.Screen screen) {
+        //? if >=26.1 {
+        mc.setScreenAndShow(screen);
+        //?} else {
+        //mc.setScreen(screen);
+        //?}
+    }
+
+}

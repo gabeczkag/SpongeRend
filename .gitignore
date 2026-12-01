@@ -1,0 +1,30 @@
+# Build outputs
+build/
+target/
+out/
+dist/
+
+# Gradle / IDE
+.gradle/
+.idea/
+*.iml
+.vscode/
+
+# Minecraft dev runtime
+run/
+logs/
+crash-reports/
+
+# Compiled native binaries (sources live in native/src — built on demand)
+*.so
+*.dll
+*.dylib
+
+# Version node working copies (sources live in src/, nodes only hold build outputs)
+mc/versions/*/build/
+mc/versions/*/run/
+
+# OS junk
+.DS_Store
+Thumbs.db
+*.jar

@@ -1,0 +1,131 @@
+# SpongeRend
+
+Optimized chunk-meshing engine core in Rust for Minecraft **26.2** (Fabric), plus an adaptive FPS controller with two modes:
+
+- **FULL USAGE** — no throttling: chunk sections rebuild as fast as the engine allows, vanilla recompile quota raised 2 → 64, trading power for maximum chunk throughput.
+- **FPS MODE** (default, target 60 FPS) — the controller watches a rolling window of real frame times and adapts the chunk-rebuild budget every tick. When frames dip below target it shrinks the budget (sections rebuild more slowly, usage drops); when there is stable headroom it grows it back one step per second. It never goes below the configured floor, so the world never freezes.
+
+## Modes & controls
+
+| Thing | Default | Where |
+|---|---|---|
+| Toggle mode | key **V** | in game, shows action-bar message |
+| Mode | `FPS_MODE` | `config/spongerend.json` (`"mode": "FPS_MODE" \| "FULL_USAGE"`) |
+| Target FPS | `60` | `config/spongerend.json` |
+| Max rebuilds/tick (FULL_USAGE budget) | `24` | `config/spongerend.json` |
+| Min rebuilds/tick (FPS_MODE floor) | `2` | `config/spongerend.json` |
+| HUD overlay (mode, fps, budget, rust core state) | on | `config/spongerend.json` (`"hud": true`) |
+
+## Architecture
+
+```
+native/                    Rust core (spongerend-core)
+  └─ greedy mesher: 18³ padded block grid → merged quads, 8 unit tests
+mc/                        Fabric mod (Java 25, unobfuscated 26.2, Loom, no remaps)
+  ├─ controller/PerfController   adaptive budget logic (pure Java, 7 unit tests)
+  ├─ config/Config               JSON config (config/spongerend.json)
+  ├─ nativebridge/NativeBridge   JNI bridge: extracts + System.load's the .so
+  └─ client/
+     ├─ mixin/MinecraftFrameTimeMixin      records real frame time (runTick TAIL)
+     ├─ mixin/SectionTaskDynamicQueueMixin quota override + per-tick task budget
+     ├─ RenderThrottle                     shared render-thread state
+     └─ HudOverlay                         HUD element via HudElementRegistry
+```
+
+How the throttle works: vanilla `SectionTaskDynamicQueue.poll(Vec3)` hands out chunk rebuild tasks. SpongeRend counts granted tasks per client tick against the controller's budget; once the budget is spent, `poll` reports nothing left until the next tick — sections render more slowly, frame time recovers. FULL USAGE removes the throttle entirely.
+
+## Building (multi-version: 1.20.1, 1.21.1, 26.2)
+
+Requirements: Rust, any JDK to run Gradle (per-version JDKs are auto-downloaded by the toolchain), network.
+
+One codebase, one command, one jar per Minecraft version (Stonecutter nodes):
+per-version settings live in `mc/versions/<version>/gradle.properties`; version-specific
+code uses `//? if` conditionals (26.x is unobfuscated, older versions ride
+`fabric-loom-remap` with Mojang mappings).
+
+```bash
+cd native && cargo test && cargo build --release
+cd ../mc && ./gradlew buildAndCollect   # tests + jar per version, collected into build/libs
+./gradlew runClient                     # launches the ACTIVE version's client (26.2)
+```
+
+## Publishing to Modrinth
+
+```bash
+export MODRINTH_TOKEN=...   # modrinth.com/settings/pats, scope: WRITE_VERSIONS
+cd mc && ../upload-modrinth.sh all        # or: ../upload-modrinth.sh 1.20.1
+```
+
+Each manifest entry becomes one Modrinth version with its own game_versions list
+(edit `MANIFEST` in `upload-modrinth.sh` when adding version nodes).
+
+## Resource caps (RAM / GPU / VRAM)
+
+Przycisk **Resources...** w GUI (O) otwiera limity zasobów:
+
+- **Max RAM (heap)** — próg % heapu (domyślnie 90%); po przekroczeniu mod wywołuje GC z cooldownem 30 s. Sufit heapu ustawia launcher (`-Xmx`) — tego nie da się zmienić w runtime i HUD pokazuje używanie względem niego.
+- **Max GPU utilization** / **Max VRAM usage** — realne odczyty co 2 s przez `nvidia-smi` (tylko NVIDIA). Przekroczenie progu eskaluje Skip Processor (mniej pikseli = mniej GPU/VRAM), ze zwrotem po spadku. Bez `nvidia-smi` gaże są ukryte i progi nie działają.
+
+W HUD: wiersze `ram N% (użyte/max MB)` oraz `gpu N% vram N%` (gdy NVIDIA) — czerwone, gdy poza limitem.
+
+## Sterowanie i GUI
+
+| Klawisz | Akcja |
+|---|---|
+| **V** | przełącz tryb (FULL_USAGE / FPS_MODE) |
+| **O** | **GUI ustawień** (natywne suwaki) |
+| **G** | **tryb edycji HUD** — przeciągaj widgety myszką |
+
+GUI ustawień (suwaki „do ilu"): target FPS (15–240), max/min rebuildów chunków na tick, skala renderu (25–100%, dolna granica Skip Processor), render distance i simulation distance (natywne suwaki vanilla), przełączniki: Skip Processor, HUD, tryb. Wszystko aplikuje się na żywo i zapisuje do `config/spongerend.json` po zamknięciu.
+
+Tryb edycji HUD (G): widgety (panel tekstowy i wykres EKG) dostają różowe obrysy — chwytasz lewym przyciskiem i przeciągasz gdzie chcesz; pozycja zapisuje się po puszczeniu (też do configu). Każdy widget niezależnie.
+
+## Skip Processor (FULL USAGE) i render scale
+
+W FULL USAGE działa **Skip Processor**: gdy CPU jest wąskim gardłem (czas klatki > 115% budżetu przez 3 s próby), mod **pomija** drogie per-frame prace po kolei, z logiem i auto-przywracaniem po 5 s niskiego obciążenia:
+
+1. entity shadows off → 2. biome blend 1 → 3. particles minimal → 4. clouds off → 5. **render scale 50%** (mniej pikseli, blur upscalingu = płynność).
+
+Render scale to realna dźwignia FPS działająca jak upscaling: klatka renderowana w połowie rozdzielczości i skalowana w górę. Prawdziwego *frame generation x10* (wykrywanie ruchu i generowanie klatk pośrednich na GPU) w Fabric modzie zrobić się nie da bez własnego pipeline'u shaderów — render scale + stabilny frametime to najbliższy uczciwy odpowiednik.
+
+Debug HUD (lewy górny róg, `hud: true` w configu): tryb, `fps` i `low1` (1% low), czas klatki z flagą `CPU-BOUND`, zużycie budżetu chunków `granted/budget per tick`, stan Skip Processor (`SKIP x2 (scale 100%)`), status rdzenia Rust.
+
+## Headless benchmarks
+
+No window needed — engine-side numbers, all reproducible:
+
+```bash
+cd native && cargo run --release --bin bench                       # pure Rust core
+cd mc && JAVA_HOME=... ./gradlew test --tests "dev.spongerend.bench.*"   # JNI end-to-end + controller sim
+```
+
+Measured (linux-x86_64, Ryzen desktop, deterministic input, 4000/200 sections):
+
+| Metric | Baseline | After optimization | Δ |
+|---|---|---|---|
+| Rust `mesh_greedy` | 0.113 ms/section (8836/s) | 0.084 ms/section (11 885/s) | −26% |
+| Java JNI end-to-end | 0.295 ms/section (3394/s) | 0.206 ms/section (4848/s) | −30% |
+| Zero-alloc `meshSectionInto` vs `meshSection` | — | −27% per call | |
+| Frustum `cull_quads` | 0.012 ms/section (84 000/s) | — | 10× cheaper than meshing |
+| Controller sim (60 s, real mesh costs) | — | converges to 61–62 fps @ target 60 | |
+
+Optimizations applied in the loop: single reusable mask buffer + empty-slice skip + empty-section fast path (Rust), zero-alloc JNI with critical regions and thread-local scratch reuse, and the adaptive controller driving the budget with the real measured costs. The meshing budget (480 sections/s) has ~25× headroom on this machine.
+
+## Visibility watchdog (render re-run)
+
+Every 2 s the mod verifies the render state and logs everything:
+
+```
+chunk [12 -4 7] not rendered
+render re-run: rebuilding all section geometry (3 chunk(s) not rendered)
+render re-run: level-style reset (dispose + lazy re-create)   # mode switch only
+render re-run complete: all 214 visible sections rendered
+```
+
+Switching modes (key **V**) is treated like a fresh level load: `resetLevelRenderData()` disposes the section dispatcher, view area and occlusion graph, and `invalidateCompiledGeometry(...)` re-creates them lazily — the same path vanilla uses after a dimension change — so nearby chunks rebuild from zero. Watchdog-triggered re-runs have a 10 s cooldown and never count legitimately-empty sections (`wasPreviouslyEmpty`), so they cannot loop.
+
+## Honest scope notes
+
+- The Rust greedy mesher is a complete, tested engine (quad merging, section-boundary culling via padded neighbor layers, JNI bridge, bundled in the jar). Wiring it in as a *replacement* for vanilla's whole model/texture pipeline (à la full Sodium) is the big next step; today it ships as the native core with the throttle + FPS controller doing the real in-game work.
+- FPS MODE optimizes what a mod can control from outside the frame loop: chunk rebuild scheduling. It cannot undo GPU work a frame has already submitted.
+- Native library is built and bundled for **linux-x86_64**; on other platforms the mod loads without the core and degrades gracefully (HUD shows `rust core: off`).
