@@ -17,6 +17,7 @@ MODRINTH_TOKEN="${MODRINTH_AUTH_KEY:-${MODRINTH_TOKEN:-}}"
 
 PROJECT_SLUG="spongerend"          # Modrinth project slug
 FABRIC_API_PROJECT_ID="P7dR8mSH"   # required dependency: Fabric API
+PROJECT_ID="BeUTUOmY"              # SpongeRend project id
 JAR_DIR="${JAR_DIR:-mc/build/libs}"   # where collectJars puts the release jars
 CHANGELOG_FILE="${CHANGELOG_FILE:-../CHANGELOG.md}"
 
@@ -34,28 +35,42 @@ upload() {
   local jar="$JAR_DIR/spongerend-mc${mc}-${modver}.jar"
   [[ -f "$jar" ]] || { echo "missing jar: $jar (build first: ./gradlew buildAndCollect)"; return 1; }
 
-  local data
-  data=$(cat <<EOF
-{
-  "name": "SpongeRend ${modver} (MC ${mc})",
-  "version_number": "${modver}+mc${mc}",
-  "changelog": "See the project changelog.",
-  "game_versions": [$(echo "$game_versions" | sed 's/[^,]*/"&"/g')],
-  "version_type": "release",
-  "loaders": ["fabric"],
-  "featured": true,
-  "dependencies": [{"project_id": "${FABRIC_API_PROJECT_ID}", "dependency_type": "required"}],
-  "file_parts": ["jar"]
+  local changelog="See CHANGELOG.md in the repository."
+  [[ -f "$CHANGELOG_FILE" ]] && changelog=$(cat "$CHANGELOG_FILE")
+
+  local data_file
+  data_file=$(mktemp)
+  python3 - "$PROJECT_ID" "$FABRIC_API_PROJECT_ID" "$modver" "$mc" "$game_versions" "$CHANGELOG_FILE" > "$data_file" <<'PYEOF'
+import json, sys
+project_id, fabric_api, modver, mc, game_versions, changelog_file = sys.argv[1:7]
+changelog = "See CHANGELOG.md in the repository."
+try:
+    changelog = open(changelog_file, encoding="utf-8").read()
+except OSError:
+    pass
+gv = [g.strip() for g in game_versions.split(",") if g.strip()]
+data = {
+    "name": f"SpongeRend {modver} (MC {mc})",
+    "version_number": f"{modver}+mc{mc}",
+    "changelog": changelog,
+    "game_versions": gv,
+    "version_type": "release",
+    "loaders": ["fabric"],
+    "featured": True,
+    "project_id": project_id,
+    "dependencies": [{"project_id": fabric_api, "dependency_type": "required"}],
+    "file_parts": ["jar"],
 }
-EOF
-)
+sys.stdout.write(json.dumps(data))
+PYEOF
 
   echo "== uploading $jar (game versions: $game_versions)"
-  curl -sS -X POST "https://api.modrinth.com/v2/project/${PROJECT_SLUG}/version" \
+  curl -sS -X POST "https://api.modrinth.com/v2/version" \
     -H "Authorization: ${MODRINTH_TOKEN}" \
-    -F "data=${data};type=application/json" \
+    -F "data=@${data_file};type=application/json" \
     -F "jar=@${jar};type=application/x-java-archive"
   echo
+  rm -f "$data_file"
 }
 
 requested="${1:-all}"
