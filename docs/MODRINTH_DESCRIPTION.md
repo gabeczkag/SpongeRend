@@ -1,4 +1,4 @@
-![SpongeRend — Rust core, adaptive FPS, Minecraft 26.2](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/banner.png)
+![SpongeRend — Rust core, adaptive FPS, Minecraft 26.2](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/banner.png?v=2)
 
 ```
    _____                        _____            _
