@@ -29,6 +29,7 @@ import dev.spongerend.client.ResourceMonitor;
 import dev.spongerend.config.Config;
 import dev.spongerend.controller.PerfController;
 import dev.spongerend.nativebridge.NativeBridge;
+import dev.spongerend.profile.Profiler;
 
 public class SpongeRendClient implements ClientModInitializer {
     public static final PerfController CONTROLLER = new PerfController();
@@ -76,6 +77,7 @@ public class SpongeRendClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         CONFIG = Config.load();
+        Profiler.setEnabled(CONFIG.profiler);
         applyConfigToController();
         //? if >=26.2 {
         DeltaController.applyConfig();
@@ -206,6 +208,7 @@ public class SpongeRendClient implements ClientModInitializer {
             //? if >=26.2 {
             DeltaController.tick(client);
             //?}
+            Profiler.tick(client.gameDirectory.toPath(), CONFIG.profileIntervalSeconds * 1000L);
 
             while (toggleModeKey.consumeClick()) {
                 PerfController.Mode next = mode == PerfController.Mode.FULL_USAGE
@@ -243,6 +246,7 @@ public class SpongeRendClient implements ClientModInitializer {
 
     public static void applyConfigToController() {
         CONTROLLER.apply(CONFIG.modeEnum(), CONFIG.targetFps, CONFIG.maxBudget, CONFIG.minBudget);
+        Profiler.setEnabled(CONFIG.profiler);
         //? if >=26.2 {
         DeltaController.applyConfig();
         //?}

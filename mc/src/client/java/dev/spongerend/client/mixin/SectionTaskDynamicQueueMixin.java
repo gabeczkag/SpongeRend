@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import dev.spongerend.client.RenderThrottle;
+import dev.spongerend.profile.Profiler;
 import dev.spongerend.client.SpongeRendClient;
 import dev.spongerend.controller.PerfController;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
@@ -34,8 +35,12 @@ public abstract class SectionTaskDynamicQueueMixin {
     @Unique
     private static final int SPONGEREND$FULL_USAGE_QUOTA = 64;
 
+    @Unique
+    private long spongerend$pollStart;
+
     @Inject(at = @At("HEAD"), method = "poll", cancellable = true)
     private void spongerend$gateAndQuota(Vec3 camera, CallbackInfoReturnable<SectionRenderDispatcher.RenderSection.SectionTask> cir) {
+        spongerend$pollStart = System.nanoTime();
         int quota = RenderThrottle.sectionQuota();
         if (quota >= 0) {
             this.recompileQuota = quota;
@@ -52,6 +57,10 @@ public abstract class SectionTaskDynamicQueueMixin {
 
     @Inject(at = @At("RETURN"), method = "poll")
     private void spongerend$measure(Vec3 camera, CallbackInfoReturnable<SectionRenderDispatcher.RenderSection.SectionTask> cir) {
+        long start = spongerend$pollStart;
+        if (start != 0L) {
+            Profiler.record("queue.poll", System.nanoTime() - start);
+        }
         if (cir.getReturnValue() != null) {
             RenderThrottle.markGranted();
         }

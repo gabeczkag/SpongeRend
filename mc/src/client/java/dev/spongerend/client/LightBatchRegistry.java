@@ -12,6 +12,7 @@ import net.minecraft.world.level.lighting.LightEngine;
 import dev.spongerend.config.Config;
 import dev.spongerend.optim.DeltaStats;
 import dev.spongerend.optim.LightBatch;
+import dev.spongerend.profile.Profiler;
 
 /**
  * Owns one {@link LightBatch} per light engine (block and sky). The mixin
@@ -97,6 +98,7 @@ public final class LightBatchRegistry {
         if (queued > Math.max(64, cfg.lightQueueCap / 2)) {
             budget = Math.min(OUT.length, Math.max(budget, 2048));
         }
+        long prof = Profiler.begin();
         for (Map.Entry<LightEngine<?, ?>, LightBatch> entry : BATCHES.entrySet()) {
             LightBatch batch = entry.getValue();
             if (batch.size() == 0) {
@@ -120,6 +122,7 @@ public final class LightBatchRegistry {
             }
             DeltaStats.lightQueue = size();
         }
+        Profiler.end("light.flush", prof);
     }
 
     public static void flushAll(Minecraft mc) {

@@ -59,6 +59,12 @@ public final class Config {
     public int lightMaxAgeTicks = 90;
     /** Block radius around the player where light updates are never deferred. */
     public int lightNearRadius = 4;
+
+    // In-game profiler: named time buckets for meshing, light, queue, upload.
+    /** Record timings and write a periodic JSON report. */
+    public boolean profiler = true;
+    /** Report window in seconds. */
+    public int profileIntervalSeconds = 30;
     /** Screen look preset: OFF, GOLDEN, CYAN, NOIR. */
     public String shades = "OFF";
     /** FULL_USAGE: auto-offload the CPU when it is the bottleneck (Skip Processor). */

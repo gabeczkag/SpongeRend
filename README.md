@@ -34,6 +34,12 @@ mc/                        Fabric mod (Java 25, unobfuscated 26.2, Loom, no rema
 
 How the throttle works: vanilla `SectionTaskDynamicQueue.poll(Vec3)` hands out chunk rebuild tasks. SpongeRend counts granted tasks per client tick against the controller's budget; once the budget is spent, `poll` reports nothing left until the next tick — sections render more slowly, frame time recovers. FULL USAGE removes the throttle entirely.
 
+## Profiling
+
+Built-in buckets for meshing, light, queue and GPU upload; JSON report every
+30 s in `run/spongerend-profile.json`. See [`docs/PROFILING.md`](docs/PROFILING.md).
+The first measurements show `mesh.compile` dominating; the scheduler is <1%.
+
 ## Building (20 versions: 1.20.1 → 26.3)
 
 Requirements: Rust, any JDK to run Gradle (per-version JDKs are auto-downloaded by the toolchain), network.

@@ -13,6 +13,7 @@ import dev.spongerend.optim.DeltaQueue;
 import dev.spongerend.optim.DeltaStats;
 import dev.spongerend.optim.SectionCache;
 import dev.spongerend.optim.SectionKey;
+import dev.spongerend.profile.Profiler;
 
 /**
  * Delta rendering controller: owns the dirty-section queue and releases it in
@@ -233,8 +234,10 @@ public final class DeltaController {
     }
 
     private static void flushBatch(Minecraft mc, int camX, int camY, int camZ) {
+        long prof = Profiler.begin();
         SectionUpdateTracker tracker = tracker(mc);
         if (tracker == null) {
+            Profiler.end("delta.flush", prof);
             return;
         }
         int budget = SpongeRendClient.CONFIG.deltaBudget;
@@ -250,6 +253,7 @@ public final class DeltaController {
         int n = QUEUE.select(tick, camX, camY, camZ, viewX, viewZ,
                 budget, OUT_KEYS, OUT_FLAGS);
         if (n == 0) {
+            Profiler.end("delta.flush", prof);
             return;
         }
         replaying = true;
@@ -264,11 +268,14 @@ public final class DeltaController {
             }
         } finally {
             replaying = false;
+            Profiler.end("delta.flush", prof);
         }
     }
 
     private static void flushAll(Minecraft mc, SectionUpdateTracker tracker) {
+        long prof = Profiler.begin();
         if (tracker == null || QUEUE.size() == 0) {
+            Profiler.end("delta.flush", prof);
             return;
         }
         replaying = true;
@@ -289,6 +296,7 @@ public final class DeltaController {
             }
         } finally {
             replaying = false;
+            Profiler.end("delta.flush", prof);
         }
     }
 

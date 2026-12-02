@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — profiler + hot-path pass
+
+- In-game profiler: `mesh.compile`, `mesh.upload`, `queue.poll`, `light.check`,
+  `light.run`, `delta.flush`, `light.flush`, `frame` and per-window GC deltas;
+  JSON report in `run/spongerend-profile.json` every 30 s.
+- Cached RAM samples (500 ms) instead of MXBean reads per HUD frame.
+- Watchdog uses primitive `SectionNode` coordinates, no `BlockPos` per section.
+- Mixin audit now checks `@Inject` callback type against the target return type;
+  catches `CallbackInfo` vs `CallbackInfoReturnable` at build time.
+
+
 ## [1.3.0] - 2026-12-02 — Delta rendering: 50+ optimizations
 
 ### Dodane

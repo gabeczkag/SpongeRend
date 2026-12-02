@@ -123,7 +123,7 @@ class MixinAuditTest {
                 name = spec.substring(0, paren);
                 explicit = Type.getArgumentTypes(spec.substring(paren));
             }
-            boolean found = false;
+            MethodNode matched = null;
             List<String> actual = new ArrayList<>();
             for (MethodNode candidate : target.methods) {
                 if (!candidate.name.equals(name)) {
@@ -133,14 +133,26 @@ class MixinAuditTest {
                 actual.add(candidate.desc);
                 if (explicit != null ? java.util.Arrays.equals(explicit, args)
                         : java.util.Arrays.equals(expectedArgs, args)) {
-                    found = true;
+                    matched = candidate;
                     break;
                 }
             }
-            if (!found) {
+            if (matched == null) {
                 failures.add(mixin + " @Inject " + name + " expected args "
                         + java.util.Arrays.toString(expectedArgs)
                         + " but " + targetName + " has " + actual);
+                continue;
+            }
+            Type[] mixinArgs = Type.getArgumentTypes(method.desc);
+            Type callback = mixinArgs.length == 0 ? null : mixinArgs[mixinArgs.length - 1];
+            boolean targetReturnsVoid = Type.getReturnType(matched.desc).getSort() == Type.VOID;
+            boolean hasReturnable = callback != null && callback.getDescriptor().startsWith(
+                    "Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable");
+            if (targetReturnsVoid && hasReturnable) {
+                failures.add(mixin + " @Inject " + name + ": target is void, use CallbackInfo");
+            } else if (!targetReturnsVoid && !hasReturnable) {
+                failures.add(mixin + " @Inject " + name + ": target returns "
+                        + Type.getReturnType(matched.desc) + ", use CallbackInfoReturnable");
             }
         }
     }

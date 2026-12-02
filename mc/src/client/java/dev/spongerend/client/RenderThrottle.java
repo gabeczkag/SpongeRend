@@ -3,6 +3,7 @@ package dev.spongerend.client;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import dev.spongerend.controller.PerfController;
+import dev.spongerend.profile.Profiler;
 
 /**
  * Shared state between SpongeRend systems and the render-thread mixins.
@@ -66,6 +67,7 @@ public final class RenderThrottle {
         if (last != 0L) {
             double ms = (now - last) / 1_000_000.0;
             controller.recordFrame(ms);
+            Profiler.record("frame", (long) (ms * 1_000_000.0));
         }
     }
 }
