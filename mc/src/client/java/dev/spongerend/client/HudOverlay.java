@@ -54,10 +54,11 @@ public final class HudOverlay {
     //
     //private static void draw(GuiGraphics gui) {
     //?}
+        Minecraft mc = Minecraft.getInstance();
+        SpongeShades.paint(gui, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         if (!SpongeRendClient.CONFIG.hud) {
             return;
         }
-        Minecraft mc = Minecraft.getInstance();
         Font font = mc.font;
 
         PerfController controller = SpongeRendClient.CONTROLLER;
@@ -174,6 +175,15 @@ public final class HudOverlay {
             gui.fill(gx, gy + HudLayout.Widget.GRAPH.height - 1, gx + HudLayout.Widget.GRAPH.width, gy + HudLayout.Widget.GRAPH.height, editColor);
             drawText(gui, font, "EDIT MODE (G): drag widgets", px + 4, py + HudLayout.Widget.PANEL.height + 2, editColor);
         }
+    }
+
+    /** Flat fill routed through the per-version API (used by SpongeShades). */
+    static void fillRect(Object gui, int x1, int y1, int x2, int y2, int color) {
+        //? if >=26.1 {
+        ((GuiGraphicsExtractor) gui).fill(x1, y1, x2, y2, color);
+        //?} else {
+        //((GuiGraphics) gui).fill(x1, y1, x2, y2, color);
+        //?}
     }
 
     /** Draw with automatic text-collision avoidance (version-agnostic). */

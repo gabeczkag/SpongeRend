@@ -97,6 +97,12 @@ Debug HUD (lewy górny róg, `hud: true` w configu): tryb, `fps` i `low1` (1% lo
   the meadow builds around him, POV look, 60 FPS celebration.
 - `web/showcase.html` — the interactive Three.js version (open in a browser).
 
+## 1.2.0 — Rendering improvements
+
+- **SpongeShades** — presety Golden Hour / Cyan Night / Noir (~0 fps, klawisz J)
+- **Anti CPU Bound** także w FPS MODE — pełna drabinka odciążenia
+- **Optymalizacje RAM** — heap-aware budżet, brak stutteru GC
+
 ## Benchmarks (pomiary)
 
 Pełny raport: [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) — meshery (Rust vs Java: 1.38×) i gra

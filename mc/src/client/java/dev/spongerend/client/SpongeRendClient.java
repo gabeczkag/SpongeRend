@@ -36,9 +36,12 @@ public class SpongeRendClient implements ClientModInitializer {
     static final SkipProcessor SKIPPER = new SkipProcessor();
 
     private static KeyMapping toggleModeKey;
+    //? if >=26.1 {
     private static BenchmarkRunner BENCH;
+    //?}
     private static KeyMapping settingsKey;
     private static KeyMapping hudEditKey;
+    private static KeyMapping shadesKey;
     private static long lastRamGcAt;
 
     /** Enforces the resource caps; returns true when GPU/VRAM is over cap. */
@@ -73,11 +76,13 @@ public class SpongeRendClient implements ClientModInitializer {
         applyConfigToController();
 
         boolean nativeCore = NativeBridge.ensureLoaded();
+        //? if >=26.1 {
         String benchLabel = System.getProperty("spongerend.benchmark");
         if (benchLabel != null && !benchLabel.isBlank()) {
             BENCH = new BenchmarkRunner(benchLabel, Boolean.getBoolean("spongerend.benchmark.passive"));
             SpongeRend.LOGGER.info("SpongeRend benchmark mode: {} (passive={})", benchLabel, BENCH.isPassive());
         }
+        //?}
         ResourceMonitor.ensureStarted();
         SpongeRend.LOGGER.info("SpongeRend client init: native core {} (mode {}, target {} fps)",
                 nativeCore ? "loaded" : "unavailable",
@@ -92,6 +97,8 @@ public class SpongeRendClient implements ClientModInitializer {
                 "key.spongerend.settings", GLFW.GLFW_KEY_O, category));
         hudEditKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
                 "key.spongerend.editHud", GLFW.GLFW_KEY_G, category));
+        shadesKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+                "key.spongerend.shades", GLFW.GLFW_KEY_J, category));
         //?} else {
         //? if >=1.21.11 {
         //KeyMapping.Category category = KeyMapping.Category.register(
@@ -113,6 +120,7 @@ public class SpongeRendClient implements ClientModInitializer {
         //?}
 
                 ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            //? if >=26.1 {
             if (BENCH != null) {
                 BENCH.tick(client);
                 if (BENCH.isPassive()) {
@@ -121,6 +129,7 @@ public class SpongeRendClient implements ClientModInitializer {
                     return;
                 }
             }
+            //?}
             PerfController.Mode mode = CONTROLLER.mode();
             // FPS_MODE keeps vanilla's recompile quota: starving recompiles is
             // what leaves sections invisible. Throttling is budget-only.
@@ -128,6 +137,11 @@ public class SpongeRendClient implements ClientModInitializer {
             // FULL USAGE means no cap at all: unlimited task budget + raised
             // recompile quota. FPS_MODE uses the adaptive per-tick budget.
             int budget = mode == PerfController.Mode.FULL_USAGE ? Integer.MAX_VALUE : CONTROLLER.tick();
+            // RAM optimization: under heap pressure halve the meshing budget
+            // (less garbage per tick) instead of letting the GC stutter.
+            if (ResourceMonitor.ramUsedPct() >= 85 && budget != Integer.MAX_VALUE) {
+                budget = Math.max(1, budget / 2);
+            }
             RenderThrottle.beginTick(budget, quota);
 
             // Skip Processor (FULL_USAGE): when the CPU is the bottleneck,
@@ -135,7 +149,7 @@ public class SpongeRendClient implements ClientModInitializer {
             // (GPU %, VRAM %) feed the same ladder; RAM cap runs GC itself.
             double budgetMs = 1000.0 / CONFIG.targetFps;
             boolean resourceBound = checkResourceCaps(client);
-            SKIPPER.tick(client, mode == PerfController.Mode.FULL_USAGE && CONFIG.skipProcessor,
+            SKIPPER.tick(client, (mode == PerfController.Mode.FULL_USAGE || CONFIG.antiCpuBound) && CONFIG.skipProcessor,
                     CONTROLLER.currentFps() > 0 ? 1000.0 / CONTROLLER.currentFps() : 0, budgetMs,
                     resourceBound);
 
@@ -158,6 +172,17 @@ public class SpongeRendClient implements ClientModInitializer {
 
             while (hudEditKey.consumeClick()) {
                 HudLayout.toggleEditMode();
+            }
+
+            while (shadesKey.consumeClick()) {
+                SpongeShades.Preset preset = SpongeShades.cycle();
+                if (client.player != null) {
+                    //? if >=26.1 {
+                    client.player.sendOverlayMessage(Component.literal("SpongeShades: " + preset.name()));
+                    //?} else {
+                    //client.player.displayClientMessage(Component.literal("SpongeShades: " + preset.name()), true);
+                    //?}
+                }
             }
         });
 

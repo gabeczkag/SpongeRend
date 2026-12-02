@@ -19,13 +19,13 @@ PROJECT_SLUG="spongerend"          # Modrinth project slug
 FABRIC_API_PROJECT_ID="P7dR8mSH"   # required dependency: Fabric API
 PROJECT_ID="BeUTUOmY"              # SpongeRend project id
 JAR_DIR="${JAR_DIR:-mc/build/libs}"   # where collectJars puts the release jars
-CHANGELOG_FILE="${CHANGELOG_FILE:-../CHANGELOG.md}"
+CHANGELOG_FILE="${CHANGELOG_FILE:-$SCRIPT_DIR/CHANGELOG.md}"
 
 # manifest: <mc-version> <mod-version> <game_versions csv>
 MANIFEST=(
-  "1.20.1|1.0.0|1.20,1.20.1"
-  "1.21.1|1.0.0|1.21,1.21.1"
-  "26.2|1.0.0|26.2"
+  "1.20.1|1.2.0|1.20,1.20.1"
+  "1.21.1|1.2.0|1.21,1.21.1"
+  "26.2|1.2.0|26.2"
 )
 
 [[ -n "$MODRINTH_TOKEN" ]] || { echo "Set MODRINTH_AUTH_KEY in .env (https://modrinth.com/settings/pats)"; exit 1; }

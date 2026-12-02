@@ -25,6 +25,10 @@ public final class Config {
     public int minBudget = 2;
     /** Show the HUD overlay with mode, FPS graph and budget. */
     public boolean hud = true;
+    /** FPS_MODE also runs the Skip Processor ladder (anti CPU-bound relief). */
+    public boolean antiCpuBound = true;
+    /** Screen look preset: OFF, GOLDEN, CYAN, NOIR. */
+    public String shades = "OFF";
     /** FULL_USAGE: auto-offload the CPU when it is the bottleneck (Skip Processor). */
     public boolean skipProcessor = true;
     /** How low the Skip Processor may scale the main render target, percent. */

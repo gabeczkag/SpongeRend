@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.2.0] - 2026-12-02 — Rendering improvements
+
+### Dodane
+- **SpongeShades** — gotowe presety wizualne (Golden Hour, Cyan Night, Noir), rysowane jako tanie
+  gradienty overlay (~0 fps kosztu, działają z Sodium i vanilla). Klawisz **J**.
+- **Anti CPU Bound w FPS MODE** — drabinka Skip Processor działa teraz w obu trybach
+  (przełącznik `antiCpuBound`, domyślnie on): cienie entity → biome blend → particles → clouds →
+  render scale → frame sim, z automatycznym powrotem przy zapasie.
+- **Optymalizacje RAM** — przy zapełnieniu heapu ≥85% budżet rebuildów jest połówkowany zamiast
+  dopuszczać do stutteru GC; opcjonalny cap `maxRamMb` z cooldownem. Zero alokacji w hot path.
+
+### Zmienione
+- Opis Modrinth: własne ikony PNG i banner (linkowane z repo), pełny opis 1.2.0.
+
+
 ## [1.1.0] - 2026-12-02 — Rendering improvements
 
 ### Zmienione

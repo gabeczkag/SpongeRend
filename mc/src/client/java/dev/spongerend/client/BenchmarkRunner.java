@@ -1,3 +1,4 @@
+//? if >=26.1 {
 package dev.spongerend.client;
 
 import java.io.IOException;
@@ -261,3 +262,4 @@ final class BenchmarkRunner {
         System.exit(0);
     }
 }
+//?}
