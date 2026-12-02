@@ -63,18 +63,12 @@ def banner():
     d = ImageDraw.Draw(img)
 
     # thin neutral rule between screenshot and copy
-    d.line([(590, 66), (590, 300)], fill=RULE, width=1)
+    d.line([(590, 70), (590, 290)], fill=RULE, width=1)
 
     x = 622
-    d.text((x, 76), "MINECRAFT 26.2  ·  FABRIC  ·  RUST CORE",
-           font=mfont(14, "Medium"), fill=MUTED)
-
-    head = mfont(78, "Bold")
-    d.text((x - 2, 108), "Build for", font=head, fill=CREAM)
-    d.text((x - 2, 188), "being fast", font=head, fill=CREAM)
-
-    d.line([(x, 286), (1122, 286)], fill=RULE, width=1)
-    d.text((x, 300), "SpongeRend 1.2.0", font=mfont(18, "Medium"), fill=MUTED)
+    head = mfont(80, "Bold")
+    d.text((x - 2, 96), "Build for", font=head, fill=CREAM)
+    d.text((x - 2, 176), "being fast", font=head, fill=CREAM)
 
     img.save(f"{OUT}/banner.png", optimize=True)
     print("banner.png (screenshot, plain copy)")
@@ -83,24 +77,15 @@ def banner():
 def icon():
     S = 512
     img = Image.new("RGB", (S, S), INK)
-    src = darken(Image.open(SRC).convert("RGB"), 2.0)
-    crop = src.crop((0, 20, 330, 272))
-    scale = 492 / crop.width
-    crop = crop.resize((492, round(crop.height * scale)), Image.NEAREST)
-    if crop.height > 398:
-        crop = crop.crop((0, 0, 492, 398))
+    sponge = Image.open("web/modrinth/sponge_je1.png").convert("RGBA")
+    sponge = sponge.crop(sponge.getbbox())
+    scale = 430 / max(sponge.size)
+    sponge = sponge.resize((round(sponge.width * scale), round(sponge.height * scale)),
+                           Image.LANCZOS)
     img = img.convert("RGBA")
-    img.alpha_composite(crop.convert("RGBA"), (10, 36))
-    img = img.convert("RGB")
-
-    d = ImageDraw.Draw(img)
-    label = "SPONGE REND"
-    f = mfont(31, "Bold")
-    w = d.textlength(label, font=f)
-    d.text(((S - w) / 2, 470), label, font=f, fill=CREAM)
-
-    img.save(f"{OUT}/icon.png", optimize=True)
-    print("icon.png (screenshot, no version line)")
+    img.alpha_composite(sponge, ((S - sponge.width) // 2, (S - sponge.height) // 2))
+    img.convert("RGB").save(f"{OUT}/icon.png", optimize=True)
+    print("icon.png (sponge top render)")
 
 
 if __name__ == "__main__":
