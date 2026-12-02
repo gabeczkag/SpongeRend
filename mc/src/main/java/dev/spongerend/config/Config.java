@@ -65,6 +65,8 @@ public final class Config {
     public boolean profiler = true;
     /** Report window in seconds. */
     public int profileIntervalSeconds = 30;
+    /** Skip all-air and fully enclosed solid sections before vanilla compile. */
+    public boolean sectionEarlyOuts = true;
     /** Screen look preset: OFF, GOLDEN, CYAN, NOIR. */
     public String shades = "OFF";
     /** FULL_USAGE: auto-offload the CPU when it is the bottleneck (Skip Processor). */

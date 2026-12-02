@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import dev.spongerend.profile.Profiler;
+import dev.spongerend.client.SpongeRendClient;
 import net.minecraft.client.renderer.chunk.SectionCopy;
 
 /** Times actual vanilla section geometry compilation (the meshing cost). */
@@ -27,7 +28,7 @@ public abstract class SectionCompilerMixin {
     private void spongerend$meshStart(SectionPos pos, RenderSectionRegion region,
                                       VertexSorting sorting, SectionBufferBuilderPack buffers,
                                       CallbackInfoReturnable<SectionCompiler.Results> cir) {
-        if (spongerend$allAir(region)) {
+        if (SpongeRendClient.CONFIG.sectionEarlyOuts && spongerend$allAir(region)) {
             Profiler.record("mesh.skip.air", 0L);
             SectionCompiler.Results empty = new SectionCompiler.Results();
             empty.visibilitySet.setAll(true);
@@ -35,7 +36,7 @@ public abstract class SectionCompilerMixin {
             return;
         }
         long solidStart = Profiler.begin();
-        boolean fullySolid = spongerend$fullySolidEnclosed(region);
+        boolean fullySolid = SpongeRendClient.CONFIG.sectionEarlyOuts && spongerend$fullySolidEnclosed(region);
         Profiler.end("mesh.solidCheck", solidStart);
         if (fullySolid) {
             Profiler.record("mesh.skip.solid", 0L);

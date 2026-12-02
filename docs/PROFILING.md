@@ -9,9 +9,13 @@ window report to `run/spongerend-profile.json`. The report is also logged
 ```json
 {
   "profiler": true,
-  "profileIntervalSeconds": 30
+  "profileIntervalSeconds": 30,
+  "sectionEarlyOuts": true
 }
 ```
+
+`sectionEarlyOuts` is the kill switch for the all-air/fully-solid
+`SectionCompiler` fast paths.
 
 `profiler` defaults to `true`. Disable it for zero profiler overhead.
 

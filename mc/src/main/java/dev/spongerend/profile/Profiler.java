@@ -62,6 +62,19 @@ public final class Profiler {
     private static long lastGcCount;
     private static long lastGcTime;
 
+    static {
+        for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
+            long n = gc.getCollectionCount();
+            long t = gc.getCollectionTime();
+            if (n > 0) {
+                lastGcCount += n;
+            }
+            if (t > 0) {
+                lastGcTime += t;
+            }
+        }
+    }
+
     private Profiler() {
     }
 
