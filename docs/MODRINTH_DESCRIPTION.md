@@ -1,4 +1,4 @@
-![SpongeRend — Build for being fast](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/banner.png?v=3)
+![SpongeRend — Build for being fast](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/banner.png?v=4)
 
 ```
   _____ _____   ____  _   _  _____ ______   _____  ______ _   _ _____
