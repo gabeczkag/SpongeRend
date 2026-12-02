@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.client.renderer.extract.LevelExtractor;
 //?}
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 
 import dev.spongerend.SpongeRend;
 import dev.spongerend.controller.PerfController;
@@ -105,10 +106,10 @@ final class VisibilityWatchdog {
         int missing = 0;
         for (SectionRenderDispatcher.RenderSection section : mc.levelRenderer.visibleSections()) {
             if (section.getSectionMesh() == null && !section.wasPreviouslyEmpty()) {
-                BlockPos origin = section.getRenderOrigin();
-                int sx = origin.getX() >> 4;
-                int sy = origin.getY() >> 4;
-                int sz = origin.getZ() >> 4;
+                long node = section.getSectionNode();
+                int sx = SectionPos.x(node);
+                int sy = SectionPos.y(node);
+                int sz = SectionPos.z(node);
                 if (missing >= MAX_LOGGED_CHUNKS) {
                     SpongeRend.LOGGER.info("... and more chunks not rendered (logged first {})", MAX_LOGGED_CHUNKS);
                     break;

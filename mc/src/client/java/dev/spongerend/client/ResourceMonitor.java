@@ -33,6 +33,8 @@ public final class ResourceMonitor {
     private static volatile int gpuUtilPct;
     private static volatile long vramUsedMb;
     private static volatile long vramTotalMb;
+    private static volatile long ramUsedMb;
+    private static volatile long ramMaxMb;
 
     /** Starts the sampler thread once. */
     public static void ensureStarted() {
@@ -60,14 +62,14 @@ public final class ResourceMonitor {
         return vramTotalMb;
     }
 
-    /** Heap used in MB. */
+    /** Heap used in MB, sampled by the monitor thread (no MXBean call per HUD frame). */
     public static long ramUsedMb() {
-        return MEMORY.getHeapMemoryUsage().getUsed() / (1024 * 1024);
+        return ramUsedMb;
     }
 
-    /** Heap max in MB (the launcher's -Xmx). */
+    /** Heap max in MB (the launcher's -Xmx), sampled with the used value. */
     public static long ramMaxMb() {
-        return MEMORY.getHeapMemoryUsage().getMax() / (1024 * 1024);
+        return ramMaxMb;
     }
 
     public static int ramUsedPct() {
@@ -82,9 +84,13 @@ public final class ResourceMonitor {
 
     private static void loop() {
         int failures = 0;
+        int tick = 0;
         while (true) {
             try {
-                if (nvidiaAvailable || failures < MAX_NVIDIA_FAILURES) {
+                sampleRam();
+                // GPU sampling is expensive (process spawn); keep it at 2 s
+                // while RAM is refreshed every 500 ms for the HUD.
+                if ((tick & 3) == 0 && (nvidiaAvailable || failures < MAX_NVIDIA_FAILURES)) {
                     if (sampleNvidia()) {
                         nvidiaAvailable = true;
                         failures = 0;
@@ -99,13 +105,20 @@ public final class ResourceMonitor {
             } catch (Throwable t) {
                 SpongeRend.LOGGER.debug("resource monitor: sample failed: {}", t.toString());
             }
+            tick++;
             try {
-                Thread.sleep(SAMPLE_INTERVAL_MS);
+                Thread.sleep(SAMPLE_INTERVAL_MS / 4);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 return;
             }
         }
+    }
+
+    private static void sampleRam() {
+        var heap = MEMORY.getHeapMemoryUsage();
+        ramUsedMb = heap.getUsed() / (1024 * 1024);
+        ramMaxMb = heap.getMax() / (1024 * 1024);
     }
 
     private static boolean sampleNvidia() {

@@ -197,8 +197,9 @@ public class SpongeRendClient implements ClientModInitializer {
             // (GPU %, VRAM %) feed the same ladder; RAM cap runs GC itself.
             double budgetMs = 1000.0 / CONFIG.targetFps;
             boolean resourceBound = checkResourceCaps(client);
+            double currentFps = CONTROLLER.currentFps();
             SKIPPER.tick(client, (mode == PerfController.Mode.FULL_USAGE || CONFIG.antiCpuBound) && CONFIG.skipProcessor,
-                    CONTROLLER.currentFps() > 0 ? 1000.0 / CONTROLLER.currentFps() : 0, budgetMs,
+                    currentFps > 0 ? 1000.0 / currentFps : 0, budgetMs,
                     resourceBound);
 
             VisibilityWatchdog.tick(client);
