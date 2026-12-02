@@ -67,6 +67,20 @@ processResources {
 	}
 }
 
+tasks.named('jar') {
+	def greedyJar = mcVersion == '26.2' ? 'libs/greedy-meshing-0.6.3+26.2.jar'
+			: (mcVersion == '26.3' ? 'libs/greedy-meshing-0.6.3+26.3.jar' : null)
+	if (greedyJar != null) {
+		from(rootProject.file(greedyJar)) {
+			into 'META-INF/jars'
+		}
+		from(rootProject.file('libs/GreedyMeshing-LICENSE.txt')) {
+			into 'META-INF'
+			rename { 'GREEDY-MESHING-LICENSE.txt' }
+		}
+	}
+}
+
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = javaVersion
 	it.options.encoding = 'UTF-8'

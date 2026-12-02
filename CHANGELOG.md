@@ -2,6 +2,11 @@
 
 ## [Unreleased] — profiler + hot-path pass
 
+- Bundled **Greedy Meshing Mod 0.6.3** (MIT, Sierra) for 26.2/26.3 as a nested
+  jar (`META-INF/jars`); measured +32% loaded FPS on Sodium (323 → 426).
+  Disable with `enabled: false` in `config/greedy_meshing.json`.
+
+
 - In-game profiler: `mesh.compile`, `mesh.upload`, `queue.poll`, `light.check`,
   `light.run`, `delta.flush`, `light.flush`, `frame` and per-window GC deltas;
   JSON report in `run/spongerend-profile.json` every 30 s.
