@@ -2,7 +2,7 @@
 
 ## [Unreleased] — profiler + hot-path pass
 
-- Bundled **Greedy Meshing Mod 0.6.3** (MIT, Sierra) for 26.2/26.3 as a nested
+- Bundled **Greedy Meshing Mod 0.6.3** (MIT, Sierra) for 1.21–26.3 as a nested
   jar (`META-INF/jars`); measured +32% loaded FPS on Sodium (323 → 426).
   Disable with `enabled: false` in `config/greedy_meshing.json`.
 

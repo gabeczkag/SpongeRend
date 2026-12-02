@@ -32,7 +32,7 @@ Press **V** in game to switch. No restart, no world reload.
 
 ## ![new](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_full_small.png) What's new in 1.3.1 — Greedy + delta
 
-- ![Geometry](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_sponge_small.png) **Bundled Greedy Meshing** (MIT, Sierra) for 26.2/26.3: eligible opaque full-cube faces are merged, cutting terrain geometry. Measured **+32% loaded FPS on Sodium** (323 → 426) on the test laptop.
+- ![Geometry](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_sponge_small.png) **Bundled Greedy Meshing** (MIT, Sierra) for 1.21–26.3: eligible opaque full-cube faces are merged, cutting terrain geometry. Measured **+32% loaded FPS on Sodium** (323 → 426) on the test laptop.
 
 
 - ![RAM](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_ram_small.png) **Delta rebuild queue** — non-important section updates are deduplicated, aged and released in nearest-first batches (96 / 2 ticks). A burst of 200 000 updates collapses to 4 096 unique rebuilds; player edits pass through immediately.

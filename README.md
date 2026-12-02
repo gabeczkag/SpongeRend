@@ -34,12 +34,12 @@ mc/                        Fabric mod (Java 25, unobfuscated 26.2, Loom, no rema
 
 How the throttle works: vanilla `SectionTaskDynamicQueue.poll(Vec3)` hands out chunk rebuild tasks. SpongeRend counts granted tasks per client tick against the controller's budget; once the budget is spent, `poll` reports nothing left until the next tick — sections render more slowly, frame time recovers. FULL USAGE removes the throttle entirely.
 
-## Bundled Greedy Meshing (26.2/26.3)
+## Bundled Greedy Meshing (1.21–26.3)
 
-SpongeRend builds for 26.2/26.3 bundle **Greedy Meshing Mod 0.6.3** (MIT,
+SpongeRend builds for 1.21–26.3 bundle **Greedy Meshing Mod 0.6.3** (MIT,
 Sierra) as a nested jar. It merges eligible opaque full-cube faces and gave
 +32% loaded FPS on the Sodium test (323 → 426). Disable it in
-`config/greedy_meshing.json`; older SpongeRend builds do not bundle it.
+`config/greedy_meshing.json`; 1.20.x builds do not bundle it.
 See `THIRD_PARTY_NOTICES.md`.
 
 ## FPS_MODE adaptive render distance

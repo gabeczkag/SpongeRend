@@ -8,6 +8,14 @@ plugins {
 
 def mcVersion = stonecutter.current.version
 def unobfuscated = stonecutter.eval(mcVersion, '>=26.1')
+def greedyVersions = [
+		'1.21':'1.21', '1.21.1':'1.21.1', '1.21.2':'1.21.2', '1.21.3':'1.21.3',
+		'1.21.4':'1.21.4', '1.21.5':'1.21.5', '1.21.6':'1.21.6', '1.21.7':'1.21.7',
+		'1.21.8':'1.21.8', '1.21.9':'1.21.9', '1.21.10':'1.21.10', '1.21.11':'1.21.11',
+		'26.1':'26.1', '26.1.2':'26.1.2', '26.2':'26.2', '26.3':'26.3'
+]
+def greedyVersion = greedyVersions[mcVersion]
+def greedyJar = greedyVersion != null ? "libs/greedy-meshing-0.6.3+${greedyVersion}.jar" : null
 
 // Per-version dependency versions live in versions/<version>/gradle.properties.
 def versionProps = new Properties()
@@ -67,17 +75,27 @@ processResources {
 	}
 }
 
-tasks.named('jar') {
-	def greedyJar = mcVersion == '26.2' ? 'libs/greedy-meshing-0.6.3+26.2.jar'
-			: (mcVersion == '26.3' ? 'libs/greedy-meshing-0.6.3+26.3.jar' : null)
+def addGreedy = { task ->
 	if (greedyJar != null) {
-		from(rootProject.file(greedyJar)) {
+		task.from(rootProject.file(greedyJar)) {
 			into 'META-INF/jars'
 		}
-		from(rootProject.file('libs/GreedyMeshing-LICENSE.txt')) {
+		task.from(rootProject.file('libs/GreedyMeshing-LICENSE.txt')) {
 			into 'META-INF'
 			rename { 'GREEDY-MESHING-LICENSE.txt' }
 		}
+	}
+}
+
+tasks.named('jar') {
+	if (unobfuscated) {
+		addGreedy(it)
+	}
+}
+
+tasks.matching { it.name == 'remapJar' }.configureEach {
+	if (!unobfuscated) {
+		addGreedy(it)
 	}
 }
 
