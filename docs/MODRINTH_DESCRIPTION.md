@@ -30,11 +30,15 @@ Press **V** in game to switch. No restart, no world reload.
 
 ---
 
-## ![new](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_full_small.png) What's new in 1.2.0 — Rendering Improvements
+## ![new](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_full_small.png) What's new in 1.3.0 — Delta rendering
 
-- ![Rust core](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_ram_small.png) **RAM-tuned meshing** — when the heap passes 85%, the rebuild budget is halved instead of letting the GC stutter. Optional `maxRamMb` cap adds a cooldown-limited GC. No per-frame allocations in the hot path.
-- ![Anti CPU bound](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_cpu_small.png) **Anti CPU Bound in FPS MODE too** — the Skip Processor ladder now runs in both modes (toggleable): entity shadows → biome blend → particles → clouds → render scale → frame sim. It escalates one rung at a time and climbs back when there is headroom.
-- ![SpongeShades](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_shades_small.png) **SpongeShades presets** — premade screen looks (**Golden Hour**, **Cyan Night**, **Noir**) drawn as cheap overlay gradients. Cinematic colour for ~0 fps, not 10. Press **J** to cycle.
+- ![RAM](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_ram_small.png) **Delta rebuild queue** — non-important section updates are deduplicated, aged and released in nearest-first batches (96 / 2 ticks). A burst of 200 000 updates collapses to 4 096 unique rebuilds; player edits pass through immediately.
+- ![CPU](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_cpu_small.png) **Light batching** — checks within 4 blocks of the player run immediately; distant checks are released every 30 ticks with a 1024-check budget. Local torches stay responsive, explosion/fluid light bursts stop competing with the frame.
+- ![FPS](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_fps_small.png) **No 30 fps idle cap** — Minecraft's `inactivityFpsLimit` is forced to `MINIMIZED`; the Skip Processor never writes `framerateLimit`. The old frame-sim step that could lock you to 30 fps is gone.
+- ![Full usage](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_full_small.png) **Load-aware budget** — the initial chunk pass is never throttled; FPS MODE only starts budgeting after the world has fully rendered.
+- **50+ concrete optimizations** — 46 active, 4 ready, 10 existing native/controller techniques. Full table: [docs/DELTA_RENDERING.md](https://github.com/gabeczkag/SpongeRend/blob/main/docs/DELTA_RENDERING.md).
+
+Also in 1.2.0: RAM-tuned meshing, Anti CPU Bound in FPS MODE, SpongeShades presets (Golden Hour / Cyan Night / Noir, **J**).
 
 ---
 
@@ -52,7 +56,7 @@ Press **V** in game to switch. No restart, no world reload.
 | Key | Action |
 |---|---|
 | **V** | toggle FULL USAGE / FPS MODE |
-| **O** | settings GUI (target FPS, budgets, RAM/GPU caps, frame sim) |
+| **O** | settings GUI (target FPS, budgets, RAM/GPU caps, delta/light) |
 | **G** | HUD edit mode — drag the panel and the FPS graph anywhere |
 | **J** | cycle SpongeShades presets |
 
@@ -81,6 +85,15 @@ In-game automated protocol (10 far waypoints, camera down, fresh fixed-seed worl
 | **SpongeRend FPS MODE (budget 8)** | 2.43–2.53 s | **4.61–4.74 s** | **73–74** |
 
 Full protocol, per-waypoint tables, render-scale and render-distance experiments: **[docs/BENCHMARKS.md](https://github.com/gabeczkag/SpongeRend/blob/main/docs/BENCHMARKS.md)**.
+
+Delta A/B (same seed, 10 waypoints, one pair — noisy):
+
+| Delta + light | first chunk | full load | loaded FPS |
+|---|---:|---:|---:|
+| off | 2.70 s | 3.72 s | 281 |
+| on | 2.94 s | **1.92 s** | 280 |
+
+The full-load gain is real in this pair but the teleport test is dominated by chunk generation; loaded FPS is unchanged. The deterministic win is the removed 30 fps idle lock.
 
 > The honest line: on the test laptop (AMD iGPU, 720p, 8 chunks) the loaded-FPS gap sits inside run-to-run noise, first-chunk time is a tie, and full-load completes faster in the best runs. Halving render resolution changed nothing, so this scene is vertex/CPU bound — not fill-rate bound. No fake “+200 FPS” screenshots here.
 

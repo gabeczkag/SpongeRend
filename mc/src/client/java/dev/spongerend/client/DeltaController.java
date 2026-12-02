@@ -43,6 +43,15 @@ public final class DeltaController {
     private static long deferred;
     private static long flushed;
     private static long teleports;
+    private static int camX;
+    private static int camY;
+    private static int camZ;
+    private static int camBlockX;
+    private static int camBlockY;
+    private static int camBlockZ;
+    private static float viewX;
+    private static float viewZ;
+    private static boolean hasCamera;
 
     private DeltaController() {
     }
@@ -86,9 +95,25 @@ public final class DeltaController {
         }
 
         tick++;
-        int camX = mc.player.blockPosition().getX() >> 4;
-        int camY = mc.player.blockPosition().getY() >> 4;
-        int camZ = mc.player.blockPosition().getZ() >> 4;
+        net.minecraft.core.BlockPos cameraPos = mc.player.blockPosition();
+        camBlockX = cameraPos.getX();
+        camBlockY = cameraPos.getY();
+        camBlockZ = cameraPos.getZ();
+        camX = cameraPos.getX() >> 4;
+        camY = cameraPos.getY() >> 4;
+        camZ = cameraPos.getZ() >> 4;
+        Vec3 view = mc.player.getViewVector(1.0f);
+        float fx = (float) view.x;
+        float fz = (float) view.z;
+        float length = (float) Math.sqrt(fx * fx + fz * fz);
+        if (length > 1e-4f) {
+            viewX = fx / length;
+            viewZ = fz / length;
+        } else {
+            viewX = 0.0f;
+            viewZ = 0.0f;
+        }
+        hasCamera = true;
 
         if (!hasLastCam) {
             hasLastCam = true;
@@ -110,11 +135,12 @@ public final class DeltaController {
         }
 
         Config cfg = SpongeRendClient.CONFIG;
+        boolean backlog = QUEUE.size() > 512;
         if (cfg.deltaUpdates && cfg.deltaIntervalTicks > 0
-                && tick % Math.max(1, cfg.deltaIntervalTicks) == 0) {
+                && (backlog || tick % Math.max(1, cfg.deltaIntervalTicks) == 0)) {
             flushBatch(mc, camX, camY, camZ);
         }
-        LightBatchRegistry.tick(mc, tick, camX, camY, camZ);
+        LightBatchRegistry.tick(mc, tick, camBlockX, camBlockY, camBlockZ);
 
         DeltaStats.deltaQueue = QUEUE.size();
         DeltaStats.lightQueue = LightBatchRegistry.size();
@@ -141,13 +167,9 @@ public final class DeltaController {
         if (important) {
             return false; // player edits are never delayed
         }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.player == null || mc.level == null) {
+        if (!hasCamera) {
             return false;
         }
-        int camX = mc.player.blockPosition().getX() >> 4;
-        int camY = mc.player.blockPosition().getY() >> 4;
-        int camZ = mc.player.blockPosition().getZ() >> 4;
         long key = SectionKey.pack(x, y, z);
         int flag = 0;
         if (x == camX && y == camY && z == camZ) {
@@ -171,24 +193,51 @@ public final class DeltaController {
         return tick;
     }
 
+    public static int cameraX() {
+        return camX;
+    }
+
+    public static int cameraY() {
+        return camY;
+    }
+
+    public static int cameraZ() {
+        return camZ;
+    }
+
+    public static int cameraBlockX() {
+        return camBlockX;
+    }
+
+    public static int cameraBlockY() {
+        return camBlockY;
+    }
+
+    public static int cameraBlockZ() {
+        return camBlockZ;
+    }
+
+    public static boolean hasCamera() {
+        return hasCamera;
+    }
+
     private static void flushBatch(Minecraft mc, int camX, int camY, int camZ) {
         SectionUpdateTracker tracker = tracker(mc);
         if (tracker == null) {
             return;
         }
-        Vec3 view = mc.player.getViewVector(1.0f);
-        float fx = (float) view.x;
-        float fz = (float) view.z;
-        float length = (float) Math.sqrt(fx * fx + fz * fz);
-        if (length > 1e-4f) {
-            fx /= length;
-            fz /= length;
-        } else {
-            fx = 0.0f;
-            fz = 0.0f;
+        int budget = SpongeRendClient.CONFIG.deltaBudget;
+        int pending = QUEUE.size();
+        if (pending > 2048) {
+            budget = Math.max(budget, 1024);
+        } else if (pending > 512) {
+            budget = Math.max(budget, 256);
         }
-        int n = QUEUE.select(tick, camX, camY, camZ, fx, fz,
-                SpongeRendClient.CONFIG.deltaBudget, OUT_KEYS, OUT_FLAGS);
+        if (SpongeRendClient.CONTROLLER.mode() == dev.spongerend.controller.PerfController.Mode.FULL_USAGE) {
+            budget = Math.max(budget, 512);
+        }
+        int n = QUEUE.select(tick, camX, camY, camZ, viewX, viewZ,
+                budget, OUT_KEYS, OUT_FLAGS);
         if (n == 0) {
             return;
         }
@@ -244,6 +293,7 @@ public final class DeltaController {
         CACHE.clear();
         LightBatchRegistry.clear();
         hasLastCam = false;
+        hasCamera = false;
         tick = 0;
         DeltaStats.reset();
     }

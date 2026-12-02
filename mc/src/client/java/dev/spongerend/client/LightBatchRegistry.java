@@ -45,8 +45,7 @@ public final class LightBatchRegistry {
         if (cfg == null || !cfg.lightBatching || replayEngine == engine || DeltaController.isWarmup()) {
             return false;
         }
-        Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.player == null) {
+        if (!DeltaController.hasCamera()) {
             return false;
         }
         LightBatch batch = BATCHES.computeIfAbsent(engine, ignored -> {
@@ -54,9 +53,9 @@ public final class LightBatchRegistry {
             created.configure(maxSize, maxAge, nearRadius);
             return created;
         });
-        int camX = mc.player.blockPosition().getX();
-        int camY = mc.player.blockPosition().getY();
-        int camZ = mc.player.blockPosition().getZ();
+        int camX = DeltaController.cameraBlockX();
+        int camY = DeltaController.cameraBlockY();
+        int camZ = DeltaController.cameraBlockZ();
         long key = LightBatch.packPos(pos.getX(), pos.getY(), pos.getZ());
         boolean queued = batch.enqueue(key, DeltaController.currentTick(), camX, camY, camZ);
         DeltaStats.lightQueue = size();
@@ -74,11 +73,18 @@ public final class LightBatchRegistry {
             }
             return;
         }
+        int queued = size();
         int interval = Math.max(1, cfg.lightIntervalTicks);
+        if (queued > Math.max(64, cfg.lightQueueCap / 2)) {
+            interval = 1; // backlog: do not wait another 30 ticks
+        }
         if (tick % interval != 0) {
             return;
         }
         int budget = Math.max(1, Math.min(cfg.lightBudget, OUT.length));
+        if (queued > Math.max(64, cfg.lightQueueCap / 2)) {
+            budget = Math.min(OUT.length, Math.max(budget, 2048));
+        }
         for (Map.Entry<LightEngine<?, ?>, LightBatch> entry : BATCHES.entrySet()) {
             LightBatch batch = entry.getValue();
             if (batch.size() == 0) {

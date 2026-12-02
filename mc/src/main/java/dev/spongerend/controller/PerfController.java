@@ -29,6 +29,8 @@ public final class PerfController {
     /** Ring buffer of recent frame times, milliseconds. */
     private final double[] frameTimes;
     private int frameCursor;
+    private int windowCount;
+    private double frameSum;
     private long frameCount;
 
     private Mode mode = Mode.FPS_MODE;
@@ -45,6 +47,7 @@ public final class PerfController {
 
     /** Frame times are also kept as a snapshot source for 1% low. */
     private double cachedLow1Fps;
+    private long low1FrameStamp = Long.MIN_VALUE;
 
     public PerfController() {
         this(128);
@@ -80,30 +83,37 @@ public final class PerfController {
         if (frameTimeMs <= 0.0 || Double.isNaN(frameTimeMs) || Double.isInfinite(frameTimeMs)) {
             return;
         }
+        if (windowCount == frameTimes.length) {
+            frameSum -= frameTimes[frameCursor];
+        } else {
+            windowCount++;
+        }
         frameTimes[frameCursor] = frameTimeMs;
+        frameSum += frameTimeMs;
         frameCursor = (frameCursor + 1) % frameTimes.length;
         frameCount++;
     }
 
     /** Average FPS over the rolling window (whole window until it fills). */
     public double currentFps() {
-        int n = (int) Math.min(frameCount, frameTimes.length);
-        if (n == 0) {
+        if (windowCount == 0) {
             return 0.0;
         }
-        double sum = 0.0;
-        for (int i = 0; i < n; i++) {
-            sum += frameTimes[i];
-        }
-        double avgMs = sum / n;
+        double avgMs = frameSum / windowCount;
         return avgMs <= 0.0 ? 0.0 : 1000.0 / avgMs;
     }
 
     /** Approximate 1% low: mean of the worst eighth of the frame window. */
-    public double low1Fps() {        int n = (int) Math.min(frameCount, frameTimes.length);
-        if (n == 0) {
+    public double low1Fps() {
+        if (windowCount == 0) {
             return 0.0;
         }
+        // The HUD asks for this every frame; recompute at most every 20 frames.
+        if (low1FrameStamp != Long.MIN_VALUE && frameCount - low1FrameStamp < 20) {
+            return cachedLow1Fps;
+        }
+        low1FrameStamp = frameCount;
+        int n = windowCount;
         double[] worst = new double[n / 8 + 1];
         int worstLen = 0;
         for (int i = 0; i < n; i++) {
