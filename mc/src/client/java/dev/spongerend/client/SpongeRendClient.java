@@ -209,6 +209,7 @@ public class SpongeRendClient implements ClientModInitializer {
                     currentFps > 0 ? 1000.0 / currentFps : 0, budgetMs,
                     resourceBound);
             updateAdaptiveRenderDistance(client, mode);
+            ShaderGuard.tick(client, mode, currentFps);
             RenderScaleManager.tick(client);
 
             VisibilityWatchdog.tick(client);

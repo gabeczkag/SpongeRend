@@ -79,6 +79,10 @@ public final class Config {
     public boolean lowQuality = false;
     /** Internal resolution percentage used by LowQuality. */
     public int lowQualityScalePct = 67;
+
+    // ShaderGuard (FULL_USAGE + Iris): trade view distance/resolution for FPS.
+    public boolean shaderGuard = true;
+    public int shaderMinFps = 30;
     /** Screen look preset: OFF, GOLDEN, CYAN, NOIR. */
     public String shades = "OFF";
     /** FULL_USAGE: auto-offload the CPU when it is the bottleneck (Skip Processor). */
