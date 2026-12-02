@@ -1,14 +1,13 @@
-![SpongeRend — Rust core, adaptive FPS, Minecraft 26.2](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/banner.png?v=2)
+![SpongeRend — Build for being fast](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/banner.png?v=3)
 
 ```
-   _____                        _____            _
-  / ____|                      |  __ \          | |
- | (___  _ __   ___  _ __   __ _| |__) |___ _ __ | |_
-  \___ \| '_ \ / _ \| '_ \ / _` |  _  // _ \ '_ \| __|
-  ____) | |_) | (_) | | | | (_| | | \ \  __/ | | | |_
- |_____/| .__/ \___/|_| |_|\__, |_|  \_\___|_| |_|\__|
-        | |                 __/ |
-        |_|                |___/   rust core · adaptive fps · 1.2.0
+  _____ _____   ____  _   _  _____ ______   _____  ______ _   _ _____
+ / ____|  __ \ / __ \| \ | |/ ____|  ____| |  __ \|  ____| \ | |  __ \
+| (___ | |__) | |  | |  \| | |  __| |__    | |__) | |__  |  \| | |  | |
+ \___ \|  ___/| |  | | . ` | | |_ |  __|   |  _  /|  __| | . ` | |  | |
+ ____) | |    | |__| | |\  | |__| | |____  | | \ \| |____| |\  | |__| |
+|_____/|_|     \____/|_| \_|\_____|______| |_|  \_\______|_| \_|_____/
+        build for being fast
 ```
 
 ### ![sponge](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_sponge_small.png) Two modes. One promise: **your frames belong to you.**
