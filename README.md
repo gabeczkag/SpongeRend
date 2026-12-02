@@ -34,6 +34,13 @@ mc/                        Fabric mod (Java 25, unobfuscated 26.2, Loom, no rema
 
 How the throttle works: vanilla `SectionTaskDynamicQueue.poll(Vec3)` hands out chunk rebuild tasks. SpongeRend counts granted tasks per client tick against the controller's budget; once the budget is spent, `poll` reports nothing left until the next tick — sections render more slowly, frame time recovers. FULL USAGE removes the throttle entirely.
 
+## FPS_MODE adaptive render distance
+
+In FPS_MODE, when the rolling FPS stays below the target, SpongeRend lowers
+render distance one chunk at a time (down to `minRenderDistance`, default 4)
+and restores it after 5 s of headroom. FULL_USAGE never changes view distance.
+Disable with `adaptiveRenderDistance=false`; benchmark runs ignore it.
+
 ## Profiling
 
 Built-in buckets for meshing, light, queue and GPU upload; JSON report every

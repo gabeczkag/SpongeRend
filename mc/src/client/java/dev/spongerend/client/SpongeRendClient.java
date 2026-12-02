@@ -28,6 +28,7 @@ import dev.spongerend.client.gui.SpongeRendSettingsScreen;
 import dev.spongerend.client.ResourceMonitor;
 import dev.spongerend.config.Config;
 import dev.spongerend.controller.PerfController;
+import dev.spongerend.controller.AdaptiveDistance;
 import dev.spongerend.nativebridge.NativeBridge;
 import dev.spongerend.profile.Profiler;
 
@@ -44,6 +45,10 @@ public class SpongeRendClient implements ClientModInitializer {
     private static KeyMapping hudEditKey;
     private static KeyMapping shadesKey;
     private static long lastRamGcAt;
+    private static final AdaptiveDistance ADAPTIVE_DISTANCE = new AdaptiveDistance();
+    private static int userRenderDistance = -1;
+    private static boolean adaptiveDistanceActive;
+    private static Object adaptiveLevel;
     //? if >=26.1 {
     private static boolean afkLimitApplied;
     //?}
@@ -203,6 +208,7 @@ public class SpongeRendClient implements ClientModInitializer {
             SKIPPER.tick(client, (mode == PerfController.Mode.FULL_USAGE || CONFIG.antiCpuBound) && CONFIG.skipProcessor,
                     currentFps > 0 ? 1000.0 / currentFps : 0, budgetMs,
                     resourceBound);
+            updateAdaptiveRenderDistance(client, mode);
 
             VisibilityWatchdog.tick(client);
             //? if >=26.2 {
@@ -245,6 +251,13 @@ public class SpongeRendClient implements ClientModInitializer {
     }
 
     public static void applyConfigToController() {
+        Minecraft mc = Minecraft.getInstance();
+        if (adaptiveDistanceActive && userRenderDistance > 0 && mc != null) {
+            mc.options.renderDistance().set(userRenderDistance);
+        }
+        adaptiveDistanceActive = false;
+        userRenderDistance = -1;
+        ADAPTIVE_DISTANCE.reset();
         CONTROLLER.apply(CONFIG.modeEnum(), CONFIG.targetFps, CONFIG.maxBudget, CONFIG.minBudget);
         Profiler.setEnabled(CONFIG.profiler);
         //? if >=26.2 {
@@ -279,6 +292,45 @@ public class SpongeRendClient implements ClientModInitializer {
         }
     }
     //?}
+
+    /** FPS_MODE only: trade view distance for the target frame rate. */
+    private static void updateAdaptiveRenderDistance(Minecraft mc, PerfController.Mode mode) {
+        if (System.getProperty("spongerend.benchmark") != null) {
+            return;
+        }
+        if (mc.level != adaptiveLevel) {
+            if (adaptiveDistanceActive && userRenderDistance > 0) {
+                mc.options.renderDistance().set(userRenderDistance);
+            }
+            adaptiveLevel = mc.level;
+            adaptiveDistanceActive = false;
+            userRenderDistance = -1;
+            ADAPTIVE_DISTANCE.reset();
+        }
+        boolean wanted = CONFIG.adaptiveRenderDistance && mode == PerfController.Mode.FPS_MODE;
+        if (!wanted) {
+            if (adaptiveDistanceActive) {
+                if (userRenderDistance > 0) {
+                    mc.options.renderDistance().set(userRenderDistance);
+                }
+                adaptiveDistanceActive = false;
+                ADAPTIVE_DISTANCE.reset();
+            }
+            return;
+        }
+        int current = mc.options.renderDistance().get();
+        if (!adaptiveDistanceActive) {
+            userRenderDistance = current;
+            adaptiveDistanceActive = true;
+            ADAPTIVE_DISTANCE.reset();
+        }
+        int max = Math.max(userRenderDistance, current);
+        int min = Math.min(CONFIG.minRenderDistance, max);
+        int next = ADAPTIVE_DISTANCE.tick(CONTROLLER.currentFps(), CONFIG.targetFps, current, min, max);
+        if (next != current) {
+            mc.options.renderDistance().set(next);
+        }
+    }
 
     private static void showMode(PerfController.Mode mode) {
         Minecraft mc = Minecraft.getInstance();

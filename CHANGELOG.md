@@ -12,6 +12,9 @@
 - `SectionCompiler` early-outs: all-air sections (correct transparent visibility)
   and fully enclosed solid sections (all six neighbour boundaries opaque, no
   fluids/block entities). Measured 4–247 skips/window; check cost 1.3–3.5 ms/10 s.
+- FPS_MODE adaptive render distance: 8→7→6… down to `minRenderDistance` after
+  3 s below target, back up after 5 s of headroom. User distance is the ceiling;
+  FULL_USAGE never changes it. Pure `AdaptiveDistance` logic + 4 tests.
 
 
 ## [1.3.0] - 2026-12-02 — Delta rendering: 50+ optimizations

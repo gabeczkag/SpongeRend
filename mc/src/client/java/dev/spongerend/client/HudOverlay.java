@@ -95,6 +95,9 @@ public final class HudOverlay {
         } else {
             state = "target " + SpongeRendClient.CONFIG.targetFps + " fps";
         }
+        if (SpongeRendClient.CONFIG.adaptiveRenderDistance && mode == PerfController.Mode.FPS_MODE) {
+            state += "  rd " + mc.options.renderDistance().get();
+        }
 
         boolean ramOver = SpongeRendClient.CONFIG.maxRamMb > 0
                 && ResourceMonitor.ramUsedMb() > SpongeRendClient.CONFIG.maxRamMb;

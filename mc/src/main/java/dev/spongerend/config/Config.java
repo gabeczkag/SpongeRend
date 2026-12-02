@@ -67,6 +67,12 @@ public final class Config {
     public int profileIntervalSeconds = 30;
     /** Skip all-air and fully enclosed solid sections before vanilla compile. */
     public boolean sectionEarlyOuts = true;
+
+    // FPS_MODE only: trade view distance for frame rate, never in FULL_USAGE.
+    /** Let FPS_MODE lower render distance when below target. */
+    public boolean adaptiveRenderDistance = true;
+    /** Lowest render distance adaptive mode may choose. */
+    public int minRenderDistance = 4;
     /** Screen look preset: OFF, GOLDEN, CYAN, NOIR. */
     public String shades = "OFF";
     /** FULL_USAGE: auto-offload the CPU when it is the bottleneck (Skip Processor). */
