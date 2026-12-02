@@ -27,6 +27,9 @@ window report to `run/spongerend-profile.json`. The report is also logged
 | `light.run` | `LightEngine.runLightUpdates` | client/server |
 | `delta.flush` | our dirty-section batch into `SectionUpdateTracker` | client |
 | `light.flush` | our batched `checkBlock` replay | client |
+| `mesh.solidCheck` | fast fully-enclosed-solid test before compile | worker |
+| `mesh.skip.air` | all-air section returned empty (count only) | worker |
+| `mesh.skip.solid` | fully enclosed solid section returned empty (count only) | worker |
 
 `mesh.compile` runs on the chunk worker pool: its total can exceed wall time.
 `frame` is the only wall-clock bucket. GC values are deltas for the window,
@@ -47,6 +50,20 @@ Two consecutive 10 s windows during the automated waypoint benchmark:
 | `delta.flush` | 28 / 47 | 0.48 / 0.65 ms | ~0.02 ms | 0.04 ms |
 | `light.flush` | 2 / 3 | 0.14 / 0.03 ms | 0.07 / 0.01 ms | 0.14 ms |
 | GC (delta) | 6 / 6 | 106 / 95 ms | — | — |
+
+## Section early-outs
+
+Before vanilla compiles, the mixin checks the section palette:
+
+- **all air** → return an empty result with `visibilitySet.setAll(true)` (air does not occlude);
+- **fully solid and enclosed** → all six neighbour boundary layers are full
+  opaque cubes, no fluids, no block entities; return an empty result with the
+  default all-occluding visibility set.
+
+The checks cost `mesh.solidCheck` = 1.3–3.5 ms per 10 s in this scene. They
+skipped 4–247 solid sections per 10 s window depending on the waypoint; the
+count is visible in the JSON as `mesh.skip.solid`. This is a small win on the
+surface, larger underground, and not a substitute for the native mesher.
 
 ## Reading
 

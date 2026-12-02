@@ -9,6 +9,9 @@
 - Watchdog uses primitive `SectionNode` coordinates, no `BlockPos` per section.
 - Mixin audit now checks `@Inject` callback type against the target return type;
   catches `CallbackInfo` vs `CallbackInfoReturnable` at build time.
+- `SectionCompiler` early-outs: all-air sections (correct transparent visibility)
+  and fully enclosed solid sections (all six neighbour boundaries opaque, no
+  fluids/block entities). Measured 4–247 skips/window; check cost 1.3–3.5 ms/10 s.
 
 
 ## [1.3.0] - 2026-12-02 — Delta rendering: 50+ optimizations
