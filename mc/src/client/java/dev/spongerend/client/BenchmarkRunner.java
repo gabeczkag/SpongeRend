@@ -1,4 +1,4 @@
-//? if >=26.1 {
+//? if >=26.2 <26.3 {
 package dev.spongerend.client;
 
 import java.io.IOException;

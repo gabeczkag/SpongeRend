@@ -1,6 +1,6 @@
 package dev.spongerend.client;
 
-//? if >=26.1 {
+//? if >=26.2 {
 
 import java.util.IdentityHashMap;
 import java.util.Map;

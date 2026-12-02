@@ -95,10 +95,10 @@ The teleport benchmark is dominated by server chunk generation and thermal varia
 ## ![check](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_check_small.png) Compatibility
 
 ```
-minecraft   1.20.1 · 1.21.1 · 26.2   (separate jars, pick yours)
+minecraft   1.20.1 → 26.3   (20 separate builds, pick your exact version)
 loader      Fabric
 requires    Fabric API
-java        the version your Minecraft needs (26.2 → Java 25)
+java        the version your Minecraft needs (26.x → Java 25)
 works with  Sodium — measured on top of Sodium 0.9.2
 server      loads and does nothing (client-side mod)
 ```

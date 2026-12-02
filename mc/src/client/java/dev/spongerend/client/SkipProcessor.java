@@ -201,7 +201,7 @@ final class SkipProcessor {
     }
 
     private void applyRenderScale(Minecraft mc, double scale) {
-        //? if >=26.1 {
+        //? if >=26.2 {
         var target = mc.gameRenderer.mainRenderTarget();
         //?} else {
         //var target = mc.getMainRenderTarget();
@@ -225,7 +225,7 @@ final class SkipProcessor {
     }
 
     private void restoreRenderScale(Minecraft mc) {
-        //? if >=26.1 {
+        //? if >=26.2 {
         var target = mc.gameRenderer.mainRenderTarget();
         //?} else {
         //var target = mc.getMainRenderTarget();

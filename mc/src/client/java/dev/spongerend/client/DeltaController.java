@@ -1,9 +1,10 @@
 package dev.spongerend.client;
 
-//? if >=26.1 {
+//? if >=26.2 {
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.SectionUpdateTracker;
+import dev.spongerend.client.mixin.LevelExtractorAccessor;
 import net.minecraft.world.phys.Vec3;
 
 import dev.spongerend.SpongeRend;
@@ -295,7 +296,7 @@ public final class DeltaController {
         if (mc == null || mc.levelExtractor == null) {
             return null;
         }
-        return mc.levelExtractor.sectionUpdateTracker;
+        return ((LevelExtractorAccessor) mc.levelExtractor).spongerend$sectionUpdateTracker();
     }
 
     private static void clearAll() {

@@ -6,7 +6,6 @@ import net.minecraft.client.input.MouseButtonInfo;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
-import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,6 +19,10 @@ import dev.spongerend.client.HudLayout;
  */
 @Mixin(MouseHandler.class)
 public abstract class MouseHandlerMixin {
+    // GLFW-compatible values; the constants are stable across Minecraft 1.20–26.3.
+    private static final int PRESS = 1;
+    private static final int RELEASE = 0;
+    private static final int LEFT = 0;
     //? if >=1.21.9 {
     @Inject(at = @At("HEAD"), method = "onButton", cancellable = true)
     private void spongerend$onButton(long window, MouseButtonInfo info, int action, CallbackInfo cir) {
@@ -33,19 +36,31 @@ public abstract class MouseHandlerMixin {
     //?}
 
     private void handleButton(int button, int action, CallbackInfo cir) {
-        if (action == GLFW.GLFW_PRESS && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (action == PRESS && button == LEFT) {
             Minecraft mc = Minecraft.getInstance();
             double scale = mc.getWindow().getGuiScale();
             if (HudLayout.press(mc.mouseHandler.xpos() / scale, mc.mouseHandler.ypos() / scale)) {
                 cir.cancel(); // edit mode eats the click instead of the world
             }
-        } else if (action == GLFW.GLFW_RELEASE) {
+        } else if (action == RELEASE) {
             HudLayout.release();
         }
     }
 
+    //? if >=26.3 {
+    //@Inject(at = @At("HEAD"), method = "onMove")
+    //private void spongerend$onMove(long window, double mouseX, double mouseY,
+    //                               double deltaX, double deltaY, CallbackInfo ci) {
+    //    handleMove(mouseX, mouseY);
+    //}
+    //?} else {
     @Inject(at = @At("HEAD"), method = "onMove")
     private void spongerend$onMove(long window, double mouseX, double mouseY, CallbackInfo ci) {
+        handleMove(mouseX, mouseY);
+    }
+    //?}
+
+    private void handleMove(double mouseX, double mouseY) {
         if (!HudLayout.isDragging()) {
             return;
         }

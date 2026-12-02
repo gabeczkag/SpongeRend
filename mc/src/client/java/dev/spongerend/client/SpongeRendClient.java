@@ -21,7 +21,7 @@ import net.minecraft.resources.Identifier;
 //? if <1.21.11 {
 //import net.minecraft.resources.ResourceLocation;
 //?}
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import dev.spongerend.SpongeRend;
 import dev.spongerend.client.gui.SpongeRendSettingsScreen;
@@ -36,7 +36,7 @@ public class SpongeRendClient implements ClientModInitializer {
     static final SkipProcessor SKIPPER = new SkipProcessor();
 
     private static KeyMapping toggleModeKey;
-    //? if >=26.1 {
+    //? if >=26.2 <26.3 {
     private static BenchmarkRunner BENCH;
     //?}
     private static KeyMapping settingsKey;
@@ -77,12 +77,12 @@ public class SpongeRendClient implements ClientModInitializer {
     public void onInitializeClient() {
         CONFIG = Config.load();
         applyConfigToController();
-        //? if >=26.1 {
+        //? if >=26.2 {
         DeltaController.applyConfig();
         //?}
 
         boolean nativeCore = NativeBridge.ensureLoaded();
-        //? if >=26.1 {
+        //? if >=26.2 <26.3 {
         String benchLabel = System.getProperty("spongerend.benchmark");
         if (benchLabel != null && !benchLabel.isBlank()) {
             BENCH = new BenchmarkRunner(benchLabel, Boolean.getBoolean("spongerend.benchmark.passive"));
@@ -101,30 +101,47 @@ public class SpongeRendClient implements ClientModInitializer {
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath(SpongeRend.MOD_ID, "main"));
         toggleModeKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.spongerend.toggle", GLFW.GLFW_KEY_V, category));
+                "key.spongerend.toggle", InputConstants.KEY_V, category));
         settingsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.spongerend.settings", GLFW.GLFW_KEY_O, category));
+                "key.spongerend.settings", InputConstants.KEY_O, category));
         hudEditKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.spongerend.editHud", GLFW.GLFW_KEY_G, category));
+                "key.spongerend.editHud", InputConstants.KEY_G, category));
         shadesKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
-                "key.spongerend.shades", GLFW.GLFW_KEY_J, category));
+                "key.spongerend.shades", InputConstants.KEY_J, category));
         //?} else {
         //? if >=1.21.11 {
         //KeyMapping.Category category = KeyMapping.Category.register(
         //        Identifier.fromNamespaceAndPath(SpongeRend.MOD_ID, "main"));
         //toggleModeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-        //        "key.spongerend.toggle", GLFW.GLFW_KEY_V, category));
+        //        "key.spongerend.toggle", InputConstants.KEY_V, category));
         //settingsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-        //        "key.spongerend.settings", GLFW.GLFW_KEY_O, category));
+        //        "key.spongerend.settings", InputConstants.KEY_O, category));
         //hudEditKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-        //        "key.spongerend.editHud", GLFW.GLFW_KEY_G, category));
+        //        "key.spongerend.editHud", InputConstants.KEY_G, category));
+        //shadesKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.shades", InputConstants.KEY_J, category));
+        //?} else {
+        //? if >=1.21.9 {
+        //KeyMapping.Category category = KeyMapping.Category.register(
+        //        ResourceLocation.fromNamespaceAndPath(SpongeRend.MOD_ID, "main"));
+        //toggleModeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.toggle", InputConstants.KEY_V, category));
+        //settingsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.settings", InputConstants.KEY_O, category));
+        //hudEditKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.editHud", InputConstants.KEY_G, category));
+        //shadesKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.shades", InputConstants.KEY_J, category));
         //?} else {
         //toggleModeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-        //        "key.spongerend.toggle", GLFW.GLFW_KEY_V, "key.categories.spongerend"));
+        //        "key.spongerend.toggle", InputConstants.KEY_V, "key.categories.spongerend"));
         //settingsKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-        //        "key.spongerend.settings", GLFW.GLFW_KEY_O, "key.categories.spongerend"));
+        //        "key.spongerend.settings", InputConstants.KEY_O, "key.categories.spongerend"));
         //hudEditKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-        //        "key.spongerend.editHud", GLFW.GLFW_KEY_G, "key.categories.spongerend"));
+        //        "key.spongerend.editHud", InputConstants.KEY_G, "key.categories.spongerend"));
+        //shadesKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+        //        "key.spongerend.shades", InputConstants.KEY_J, "key.categories.spongerend"));
+        //?}
         //?}
         //?}
 
@@ -132,7 +149,7 @@ public class SpongeRendClient implements ClientModInitializer {
             //? if >=26.1 {
             applyAfkLimit();
             //?}
-            //? if >=26.1 {
+            //? if >=26.2 <26.3 {
             if (BENCH != null) {
                 BENCH.tick(client);
                 if (BENCH.isPassive()) {
@@ -185,7 +202,7 @@ public class SpongeRendClient implements ClientModInitializer {
                     resourceBound);
 
             VisibilityWatchdog.tick(client);
-            //? if >=26.1 {
+            //? if >=26.2 {
             DeltaController.tick(client);
             //?}
 
@@ -225,8 +242,10 @@ public class SpongeRendClient implements ClientModInitializer {
 
     public static void applyConfigToController() {
         CONTROLLER.apply(CONFIG.modeEnum(), CONFIG.targetFps, CONFIG.maxBudget, CONFIG.minBudget);
-        //? if >=26.1 {
+        //? if >=26.2 {
         DeltaController.applyConfig();
+        //?}
+        //? if >=26.1 {
         afkLimitApplied = false;
         applyAfkLimit();
         //?}

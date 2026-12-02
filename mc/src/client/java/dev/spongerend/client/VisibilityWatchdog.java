@@ -1,14 +1,15 @@
 package dev.spongerend.client;
 
 import net.minecraft.client.Minecraft;
-//? if >=26.1 {
+//? if >=26.2 <26.3 {
 import net.minecraft.client.SectionUpdateTracker;
+import dev.spongerend.client.mixin.LevelExtractorAccessor;
 //?}
 import net.minecraft.client.multiplayer.ClientLevel;
-//? if >=26.1 {
+//? if >=26.2 <26.3 {
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 //?}
-//? if >=26.1 {
+//? if >=26.2 <26.3 {
 import net.minecraft.client.renderer.extract.LevelExtractor;
 //?}
 import net.minecraft.core.BlockPos;
@@ -65,7 +66,7 @@ final class VisibilityWatchdog {
             return;
         }
 
-        //? if >=26.1 {
+        //? if >=26.2 <26.3 {
         checkTimer++;
         if (checkTimer >= CHECK_INTERVAL_TICKS) {
             checkTimer = 0;
@@ -81,7 +82,7 @@ final class VisibilityWatchdog {
         SpongeRend.LOGGER.info("mode switched to {} (no re-render; per-chunk watchdog active)", newMode);
     }
 
-    //? if >=26.1 {
+    //? if >=26.2 <26.3 {
     private static void runVisibilityCheck(Minecraft mc) {
         if (mc.player == null) {
             return;
@@ -122,11 +123,11 @@ final class VisibilityWatchdog {
     }
     //?}
 
-    //? if >=26.1 {
+    //? if >=26.2 <26.3 {
     /** Vanilla per-chunk repair: mark the single section dirty and let vanilla compile it. */
     private static void requeueChunk(Minecraft mc, int sx, int sy, int sz, String note) {
         SpongeRend.LOGGER.warn("chunk [{} {} {}] not rendered -> re-queued for render {}", sx, sy, sz, note);
-        SectionUpdateTracker tracker = mc.levelExtractor.sectionUpdateTracker;
+        SectionUpdateTracker tracker = ((LevelExtractorAccessor) mc.levelExtractor).spongerend$sectionUpdateTracker();
         if (tracker != null) {
             tracker.setDirty(sx, sy, sz, false);
         } else {

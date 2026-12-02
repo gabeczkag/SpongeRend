@@ -1,6 +1,6 @@
 # SpongeRend
 
-Optimized chunk-meshing engine core in Rust for Minecraft **26.2** (Fabric), plus an adaptive FPS controller with two modes:
+Optimized chunk-meshing engine core in Rust for Minecraft **1.20.1 – 26.3** (Fabric, 20 builds), plus an adaptive FPS controller with two modes:
 
 - **FULL USAGE** — no throttling: chunk sections rebuild as fast as the engine allows, vanilla recompile quota raised 2 → 64, trading power for maximum chunk throughput.
 - **FPS MODE** (default, target 60 FPS) — the controller watches a rolling window of real frame times and adapts the chunk-rebuild budget every tick. When frames dip below target it shrinks the budget (sections rebuild more slowly, usage drops); when there is stable headroom it grows it back one step per second. It never goes below the configured floor, so the world never freezes.
@@ -34,7 +34,7 @@ mc/                        Fabric mod (Java 25, unobfuscated 26.2, Loom, no rema
 
 How the throttle works: vanilla `SectionTaskDynamicQueue.poll(Vec3)` hands out chunk rebuild tasks. SpongeRend counts granted tasks per client tick against the controller's budget; once the budget is spent, `poll` reports nothing left until the next tick — sections render more slowly, frame time recovers. FULL USAGE removes the throttle entirely.
 
-## Building (multi-version: 1.20.1, 1.21.1, 26.2)
+## Building (20 versions: 1.20.1 → 26.3)
 
 Requirements: Rust, any JDK to run Gradle (per-version JDKs are auto-downloaded by the toolchain), network.
 
@@ -53,7 +53,7 @@ cd ../mc && ./gradlew buildAndCollect   # tests + jar per version, collected int
 
 ```bash
 export MODRINTH_TOKEN=...   # modrinth.com/settings/pats, scope: WRITE_VERSIONS
-cd mc && ../upload-modrinth.sh all        # or: ../upload-modrinth.sh 1.20.1
+cd mc && ../upload-modrinth.sh all        # or: ../upload-modrinth.sh 26.2
 ```
 
 Each manifest entry becomes one Modrinth version with its own game_versions list

@@ -1,6 +1,6 @@
 package dev.spongerend.client.mixin;
 
-//? if >=26.1 {
+//? if >=26.2 {
 
 import net.minecraft.client.SectionUpdateTracker;
 import org.spongepowered.asm.mixin.Mixin;
