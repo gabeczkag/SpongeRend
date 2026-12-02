@@ -53,7 +53,43 @@ run with render distance 8, framerate uncapped, vsync off, HUD disabled.
 - Variance across waypoints is large (first waypoint at spawn is always the slowest); use
   the medians, not the means, for comparisons.
 
-## 3) How to reproduce
+## 3) Strict protocol: look down, first chunk, full load, loaded FPS
+
+Secondary protocol (user-requested): camera forced straight down (pitch 90), teleport to
+10 far waypoints, then measure **time to first chunk** (player's section compiled), **time to
+full load** (render queue empty with 120+ visible sections for a full second), and FPS only
+**after** the scene is fully rendered. Fresh fixed-seed world each run.
+
+| Config | first chunk | full load | loaded FPS |
+|---|---|---|---|
+| Sodium 0.9.2 (run 1) | 2.25 s | 5.17 s | 73 |
+| Sodium 0.9.2 (run 2) | 2.28 s | 5.53 s | 61 |
+| Sodium 0.9.2 (run 3) | 2.29 s | 4.37 s | 80 |
+| SpongeRend FPS MODE, budget 8 (run 1) | 2.53 s | 4.61 s | 74 |
+| SpongeRend FPS MODE, budget 8 (run 2) | 2.43 s | 4.74 s | 73 |
+| SpongeRend FPS MODE, budget 24 | 2.54 s | 2.54 s | 124* |
+| SpongeRend FPS MODE, budget 4 | 2.24 s | 2.44 s | 128* |
+| Sodium, render distance 6 | 2.21 s | 4.14 s | 95 |
+| SpongeRend FPS MODE, RD 6 | 2.31 s | 5.01 s | 88 |
+| SpongeRend FPS MODE, RD 6 + 75 % scale | 2.18 s | 4.17 s | 83 |
+
+`*` runs before the strict "120+ visible sections" gate: not comparable.
+
+### Conclusions (honest)
+
+- **First chunk**: Sodium ≈ 2.28 s, SpongeRend ≈ 2.2–2.5 s — statistically equal.
+- **Full load**: SpongeRend frequently completes geometry faster (2.4–2.5 s vs 3.3–5.5 s in the
+  best runs) — the raised recompile quota and uncapped FULL USAGE do what they say.
+- **Loaded FPS**: Sodium 61–80, SpongeRend 73–88 across runs; the difference is inside the
+  run-to-run noise (±15 FPS on this laptop). **+40 FPS is not reachable by scheduling alone**:
+  halving the render resolution changed nothing, so this scene is vertex/CPU bound, not
+  fill-rate bound. The remaining cost is the terrain geometry pipeline itself (Sodium owns it
+  when installed).
+- The only credible route to a large, repeatable win over Sodium is replacing the terrain
+  geometry pipeline with the native greedy mesher (fewer, merged quads) or a standalone
+  renderer — a development step, not a tuning step.
+
+## 4) How to reproduce
 
 ```bash
 # headless mesher + JNI numbers

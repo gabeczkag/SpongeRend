@@ -101,6 +101,8 @@ loom {
 			client {
 				vmArg "-Dspongerend.benchmark=${project.property('bench')}"
 				vmArg "-Dspongerend.benchmark.passive=${project.findProperty('benchPassive') ?: 'false'}"
+				vmArg "-Dspongerend.benchmark.renderScale=${project.findProperty('benchScale') ?: '0'}"
+				vmArg "-Dspongerend.benchmark.renderDistance=${project.findProperty('benchDistance') ?: '8'}"
 			}
 		}
 	}

@@ -11,26 +11,32 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import dev.spongerend.SpongeRend;
-import dev.spongerend.controller.PerfController;
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.MinecraftServer;
 
 /**
- * Automated benchmark runner (enabled with -Dspongerend.benchmark=&lt;label&gt;).
+ * Automated benchmark runner (-Dspongerend.benchmark=<label>).
  *
- * <p>Joins the pre-generated singleplayer world (quickPlay), then teleports
- * the player to deterministic random waypoints with server commands and
- * measures FPS in two windows per waypoint: {@code load} (first 3 s while
- * chunks generate/compile) and {@code settle} (next 4 s once the world is
- * quiet). Writes {@code run/spongerend-bench/<label>.json} and quits.</p>
+ * <p>Creates/opens the SRBench flat-ish world, then per waypoint:</p>
+ * <ol>
+ *   <li>teleports the player to a deterministic far coordinate with the
+ *       camera looking straight down ({@code /tp ... 0 90});</li>
+ *   <li>measures <b>time to first chunk</b>: ticks until the section under
+ *       the player is compiled and visible;</li>
+ *   <li>measures <b>time to full load</b>: ticks until the render queue is
+ *       empty ({@code hasRenderedAllSections});</li>
+ *   <li>records FPS for 3 s <em>after</em> the world is fully rendered, so the
+ *       number reflects a completely loaded scene, not missing geometry.</li>
+ * </ol>
  *
- * <p>Pair with {@code -Dspongerend.benchmark.passive=true} to run with this
- * mod's throttling and Skip Processor disabled (baseline / Sodium runs).</p>
+ * <p>Reports per-waypoint JSON in {@code run/spongerend-bench/<label>.json}
+ * and quits. Passive mode keeps this mod out of the render path.</p>
  */
 final class BenchmarkRunner {
-    private static final int LOAD_TICKS = 60;   // 3 s
-    private static final int SETTLE_TICKS = 120; // 5 s
-    private static final int STARTUP_TICKS = 60; // let the world settle after join
+    private static final int FIRST_CHUNK_CAP = 300;  // 15 s
+    private static final int FULL_LOAD_CAP = 400;    // 20 s
+    private static final int LOADED_FPS_TICKS = 100; // 5 s
+    private static final int STARTUP_TICKS = 60;
     private static final int WAYPOINTS = 10;
     private static final long SEED = 20261202L;
 
@@ -38,16 +44,18 @@ final class BenchmarkRunner {
 
     private final String label;
     private final boolean passive;
+    private boolean requestedWorld;
     private int ticks;
     private int wpIndex;
-    private boolean requestedWorld;
-    private int windowTick;
-    private boolean inLoad = true;
     private boolean teleported;
-    private final List<double[]> loadSamples = new ArrayList<>();
-    private final List<Double> fpsLoad = new ArrayList<>();
-    private final List<Double> fpsSettle = new ArrayList<>();
-    private final List<long[]> waypointResults = new ArrayList<>();
+    private int stage; // 0 tp'd/wait first chunk, 1 wait full load, 2 fps window
+    private int stableTicks;
+    private static final int MIN_VISIBLE = 120;
+    private int stageTicks;
+    private int firstChunkTicks;
+    private int fullLoadTicks;
+    private final List<Double> fpsLoaded = new ArrayList<>();
+    private final List<long[]> results = new ArrayList<>();
     private Path outDir;
 
     BenchmarkRunner(String label, boolean passive) {
@@ -65,25 +73,24 @@ final class BenchmarkRunner {
         }
         if (mc.level == null) {
             ticks++;
-            if (ticks % 20 == 0) {
+            if (ticks % 40 == 0) {
                 SpongeRend.LOGGER.info("benchmark[{}]: waiting (tick {}, screen={})", label, ticks,
                         mc.gui.screen() == null ? "null" : mc.gui.screen().getClass().getSimpleName());
             }
-            // Open the pre-generated benchmark world from the title screen.
             if (!requestedWorld && ticks > 60 && mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen) {
                 requestedWorld = true;
-                SpongeRend.LOGGER.info("benchmark[{}]: opening BenchWorld…", label);
+                SpongeRend.LOGGER.info("benchmark[{}]: creating SRBench world…", label);
                 try {
                     var settings = new net.minecraft.world.level.LevelSettings(
                             "SRBench",
-                            net.minecraft.world.level.GameType.CREATIVE,
+                            net.minecraft.world.level.GameType.SPECTATOR,
                             net.minecraft.world.level.LevelSettings.DifficultySettings.DEFAULT,
                             true,
                             net.minecraft.world.level.WorldDataConfiguration.DEFAULT);
                     mc.createWorldOpenFlows().createFreshLevel(
                             "SRBench",
                             settings,
-                            net.minecraft.world.level.levelgen.WorldOptions.defaultWithRandomSeed(),
+                            new net.minecraft.world.level.levelgen.WorldOptions(SEED, true, false),
                             provider -> net.minecraft.world.level.levelgen.presets.WorldPresets.createNormalWorldDimensions(provider),
                             mc.gui.screen());
                 } catch (Throwable t) {
@@ -104,20 +111,25 @@ final class BenchmarkRunner {
             try {
                 Files.createDirectories(outDir);
             } catch (IOException e) {
-                SpongeRend.LOGGER.error("benchmark: cannot create output dir: {}", e.toString());
+                SpongeRend.LOGGER.error("benchmark[{}]: cannot create output dir: {}", label, e.toString());
             }
-            mc.options.renderDistance().set(8);
+            int rd = Integer.getInteger("spongerend.benchmark.renderDistance", 8);
+            mc.options.renderDistance().set(rd);
             mc.options.simulationDistance().set(8);
             mc.options.framerateLimit().set(260);
             mc.options.enableVsync().set(false);
-            server.getCommands().performPrefixedCommand(
-                    server.createCommandSourceStack(), "gamemode spectator @p");
-            SpongeRend.LOGGER.info("benchmark[{}]: joined, starting in {} ticks (passive={})",
-                    label, STARTUP_TICKS, passive);
+            double forcedScale = Double.parseDouble(System.getProperty("spongerend.benchmark.renderScale", "0"));
+            if (forcedScale > 0.1 && forcedScale < 1.0) {
+                var target = mc.gameRenderer.mainRenderTarget();
+                int w = Math.max(1, (int) (target.width * forcedScale));
+                int h = Math.max(1, (int) (target.height * forcedScale));
+                target.resize(w, h);
+                SpongeRend.LOGGER.info("benchmark[{}]: forced render scale {} ({}x{})", label, forcedScale, w, h);
+            }
+            SpongeRend.LOGGER.info("benchmark[{}]: joined SRBench (passive={})", label, passive);
         }
 
-        ticks++;
-        if (ticks < STARTUP_TICKS) {
+        if (ticks++ < STARTUP_TICKS) {
             return;
         }
         if (wpIndex >= WAYPOINTS) {
@@ -127,36 +139,69 @@ final class BenchmarkRunner {
 
         if (!teleported) {
             long[] wp = waypoint(wpIndex);
-            String cmd = String.format(Locale.ROOT, "tp @p %d 120 %d", wp[0], wp[1]);
+            // look straight down: pitch 90 standardizes the view on the terrain below
+            String cmd = String.format(Locale.ROOT, "tp @p %d 120 %d 0 90", wp[0], wp[1]);
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), cmd);
-            double fps = SpongeRendClient.CONTROLLER.currentFps();
-            SpongeRend.LOGGER.info("benchmark[{}]: waypoint {}/{} at ({}, {}) fps={}",
-                    label, wpIndex + 1, WAYPOINTS, wp[0], wp[1], Math.round(fps));
             teleported = true;
-            windowTick = 0;
-            inLoad = true;
+            stage = 0;
+            stageTicks = 0;
+            stableTicks = 0;
+            firstChunkTicks = -1;
+            fullLoadTicks = -1;
+            fpsLoaded.clear();
+            SpongeRend.LOGGER.info("benchmark[{}]: waypoint {}/{} at ({}, {})", label, wpIndex + 1, WAYPOINTS, wp[0], wp[1]);
             return;
         }
 
-        double fps = SpongeRendClient.CONTROLLER.currentFps();
-        if (inLoad) {
-            fpsLoad.add(fps);
-            if (++windowTick >= LOAD_TICKS) {
-                inLoad = false;
-                windowTick = 0;
+        stageTicks++;
+        if (stage == 0) {
+            boolean first = mc.levelRenderer.isSectionCompiledAndVisible(mc.player.blockPosition());
+            if (first || stageTicks >= FIRST_CHUNK_CAP) {
+                firstChunkTicks = first ? stageTicks : FIRST_CHUNK_CAP;
+                stage = 1;
+                stageTicks = 0;
+                SpongeRend.LOGGER.info("benchmark[{}]: first chunk after {} ticks ({} ms)",
+                        label, firstChunkTicks, firstChunkTicks * 50);
+            }
+        } else if (stage == 1) {
+            // The dispatcher queue is briefly empty right after a teleport, so
+            // "fully loaded" requires the scene to stay quiet for a full second:
+            // empty queue AND no visible section missing its mesh.
+            boolean busy = !mc.levelRenderer.hasRenderedAllSections()
+                    || missingSections(mc) > 0
+                    || mc.levelRenderer.visibleSections().size() < MIN_VISIBLE;
+            if (!busy) {
+                stableTicks++;
+            } else {
+                stableTicks = 0;
+            }
+            if (stableTicks >= 20 || stageTicks >= FULL_LOAD_CAP) {
+                fullLoadTicks = stageTicks;
+                stage = 2;
+                stageTicks = 0;
+                SpongeRend.LOGGER.info("benchmark[{}]: full load after {} ticks ({} ms), missing={}",
+                        label, fullLoadTicks, fullLoadTicks * 50, missingSections(mc));
             }
         } else {
-            fpsSettle.add(fps);
-            if (++windowTick >= SETTLE_TICKS) {
+            fpsLoaded.add(SpongeRendClient.CONTROLLER.currentFps());
+            if (stageTicks >= LOADED_FPS_TICKS) {
                 long[] wp = waypoint(wpIndex);
-                waypointResults.add(new long[] { wp[0], wp[1], Math.round(avg(fpsLoad)), Math.round(min(fpsLoad)),
-                        Math.round(avg(fpsSettle)), Math.round(min(fpsSettle)) });
-                fpsLoad.clear();
-                fpsSettle.clear();
+                results.add(new long[] { wp[0], wp[1], firstChunkTicks, fullLoadTicks,
+                        Math.round(avg(fpsLoaded)), Math.round(min(fpsLoaded)), missingSections(mc) });
                 teleported = false;
                 wpIndex++;
             }
         }
+    }
+
+    private static int missingSections(Minecraft mc) {
+        int miss = 0;
+        for (var section : mc.levelRenderer.visibleSections()) {
+            if (section.getSectionMesh() == null && !section.wasPreviouslyEmpty()) {
+                miss++;
+            }
+        }
+        return miss;
     }
 
     private static long[] waypoint(int index) {
@@ -181,35 +226,38 @@ final class BenchmarkRunner {
         root.put("label", label);
         root.put("passive", passive);
         root.put("mode", SpongeRendClient.CONTROLLER.mode().name());
-        root.put("targetFps", SpongeRendClient.CONFIG.targetFps);
         root.put("native", dev.spongerend.nativebridge.NativeBridge.isAvailable());
         var wps = new ArrayList<Object>();
-        double loadAvgAll = 0, settleAvgAll = 0;
-        for (long[] w : waypointResults) {
+        double firstMs = 0, fullMs = 0, loaded = 0;
+        long missing = 0;
+        for (long[] r : results) {
             var m = new java.util.LinkedHashMap<String, Object>();
-            m.put("x", w[0]);
-            m.put("z", w[1]);
-            m.put("loadAvgFps", w[2]);
-            m.put("loadMinFps", w[3]);
-            m.put("settleAvgFps", w[4]);
-            m.put("settleMinFps", w[5]);
+            m.put("x", r[0]);
+            m.put("z", r[1]);
+            m.put("firstChunkMs", r[2] * 50);
+            m.put("fullLoadMs", r[3] * 50);
+            m.put("loadedAvgFps", r[4]);
+            m.put("loadedMinFps", r[5]);
+            m.put("missingSections", r[6]);
             wps.add(m);
-            loadAvgAll += w[2];
-            settleAvgAll += w[4];
+            firstMs += r[2] * 50;
+            fullMs += r[3] * 50;
+            loaded += r[4];
+            missing += r[6];
         }
+        int n = Math.max(1, results.size());
         root.put("waypoints", wps);
-        root.put("loadAvgFps", Math.round(loadAvgAll / Math.max(1, waypointResults.size())));
-        root.put("settleAvgFps", Math.round(settleAvgAll / Math.max(1, waypointResults.size())));
+        root.put("firstChunkMsAvg", Math.round(firstMs / n));
+        root.put("fullLoadMsAvg", Math.round(fullMs / n));
+        root.put("loadedAvgFps", Math.round(loaded / n));
+        root.put("missingSectionsTotal", missing);
         try {
-            Path file = outDir.resolve(label + ".json");
-            Files.writeString(file, gson.toJson(root));
-            SpongeRend.LOGGER.info("benchmark[{}]: report written to {}", label, file);
+            Files.writeString(outDir.resolve(label + ".json"), gson.toJson(root));
         } catch (IOException e) {
             SpongeRend.LOGGER.error("benchmark[{}]: write failed: {}", label, e.toString());
         }
-        SpongeRend.LOGGER.info("benchmark[{}]: done (load avg {} fps, settle avg {} fps), quitting",
-                label, Math.round(loadAvgAll / Math.max(1, waypointResults.size())),
-                Math.round(settleAvgAll / Math.max(1, waypointResults.size())));
+        SpongeRend.LOGGER.info("benchmark[{}]: done — first chunk {} ms, full load {} ms, loaded {} fps, missing {}",
+                label, Math.round(firstMs / n), Math.round(fullMs / n), Math.round(loaded / n), missing);
         System.exit(0);
     }
 }
