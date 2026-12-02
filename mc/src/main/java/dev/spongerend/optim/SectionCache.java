@@ -40,7 +40,16 @@ public final class SectionCache {
     public void markBuilt(long key, long tick) {
         lastBuild.put(key, (int) tick);
         touch(key, tick);
-        evictIfNeeded();
+        // Eviction is intentionally not per-insert: with thousands of
+        // sections each insert would scan the whole LRU map. The controller
+        // calls maintain() a few times per second instead.
+    }
+
+    /** Amortised maintenance: evict only when the cache is over capacity. */
+    public void maintain() {
+        if (lastBuild.size() > capacity) {
+            evictIfNeeded();
+        }
     }
 
     public void touch(long key, long tick) {

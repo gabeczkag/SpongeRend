@@ -194,6 +194,7 @@ class OptimTest {
         for (int i = 0; i < 200; i++) {
             cache.markBuilt(SectionKey.pack(i, 0, 0), 10 + i);
         }
+        cache.maintain();
         assertTrue(cache.size() <= 64);
         assertTrue(cache.evictions() > 0);
     }

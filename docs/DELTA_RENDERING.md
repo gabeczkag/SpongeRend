@@ -29,8 +29,8 @@ This layer changes the **scheduling**, not the world:
 
 ## 60 entries: 50 new + 10 existing
 
-Counts from `OptimizationCatalog`: 46 new entries are active in the 26.2
-client path, 4 are implemented/tested and ready to wire, and 10 are the
+Counts from `OptimizationCatalog`: 45 new entries are active in the 26.2
+client path, 5 are implemented/tested and ready to wire, and 10 are the
 already-shipped native/controller techniques.
 
 | # | Technique | Category | Status | Where |
@@ -58,7 +58,7 @@ already-shipped native/controller techniques.
 | 21 | Bounded top-K max-heap | delta | active | `DeltaQueue.select phase 2` |
 | 22 | Per-section cooldown | delta | active | `DeltaQueue.cooldownOk` |
 | 23 | Queue capacity cap | delta | active | `DeltaQueue.configure` |
-| 24 | Farthest-request eviction | delta | active | `DeltaQueue.evictFarthest` |
+| 24 | Farthest-request eviction | delta | ready | `DeltaQueue.evictFarthest` |
 | 25 | Safe partial drain | delta | active | `DeltaQueue.drain` |
 | 26 | Teleport flush | delta | active | `DeltaController.tick` |
 | 27 | Level-epoch clear | delta | active | `DeltaController.tick` |
@@ -120,22 +120,32 @@ already-shipped native/controller techniques.
 A/B switch for benchmarks: set `deltaUpdates` and `lightBatching` to
 `false`; the mixins then pass every request straight to vanilla.
 
-## Measured A/B (one pair, same seed)
+## Measured, with caveats
 
-Automated 10-waypoint protocol (`BenchmarkRunner`), fresh `SRBench` world
-before each run, FPS only after full render.
+Deterministic queue stress (JUnit, 200 000 requests):
 
-| Config | first chunk | full load | loaded FPS |
+| Queue | requests | unique after coalescing | time | throughput |
+|---|---:|---:|---:|---:|
+| Delta dirty sections | 200 000 | 4 096 (98% merged) | 11–14 ms | 14–18M req/s |
+| Light checks | 200 000 | 4 096 (98% merged) | 10 ms | 20M checks/s |
+
+In-game teleport benchmark (`BenchmarkRunner`, 10 waypoints, no Sodium):
+
+| Run | first chunk | full load | loaded FPS |
 |---|---:|---:|---:|
-| delta+light **off** | 2.70 s | 3.72 s | 281 |
-| delta+light **on** | 2.94 s | **1.92 s** | 280 |
+| FULL_USAGE, delta off | 2.76 s | 3.10 s | 321 |
+| FULL_USAGE, delta on | 2.53 s | 5.41 s | 251 |
+| FPS_MODE, delta off | 2.66 s | 3.63 s | 358 |
+| FPS_MODE, delta on | 2.43–2.67 s | 4.13–6.49 s | 280–349 |
 
-The full-load gain is large in this pair, but this benchmark teleports
-between ungenerated chunks: it is dominated by server chunk generation and
-has high run-to-run variance. The loaded-FPS difference is noise. The
-deterministic win is the removed AFK cap and the load-aware budget; the
-delta/light layer is aimed at block/light churn, which this teleport test
-does not stress. Do not read the single pair as a universal +48%.
+The teleport benchmark is **dominated by server chunk generation and laptop
+thermal throttling** (runs were 30+ minutes apart in the same session). The
+delta queue is intentionally bypassed during bulk load/teleport, so an early
+pair showing 3.72 s → 1.92 s was not reproducible and is not used as a
+claim. The deterministic wins are the 30 fps AFK cap removal, the load-aware
+budget and the 98% queue coalescing. The delta/light layers target block and
+light churn, which this teleport test does not isolate; use a block-churn
+scenario for that comparison.
 
 ## Reproduce
 

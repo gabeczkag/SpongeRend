@@ -61,8 +61,10 @@ public final class DeltaQueue {
             dropped++;
             return false;
         }
-        while (size >= maxSize) {
-            evictFarthest(camX, camY, camZ);
+        if (size >= maxSize) {
+            // Safety valve: never drop a request. Let vanilla handle it now.
+            dropped++;
+            return false;
         }
         if (size == keys.length) {
             grow();

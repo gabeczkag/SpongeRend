@@ -86,16 +86,9 @@ In-game automated protocol (10 far waypoints, camera down, fresh fixed-seed worl
 
 Full protocol, per-waypoint tables, render-scale and render-distance experiments: **[docs/BENCHMARKS.md](https://github.com/gabeczkag/SpongeRend/blob/main/docs/BENCHMARKS.md)**.
 
-Delta A/B (same seed, 10 waypoints, one pair — noisy):
+**Queue stress (deterministic):** 200 000 dirty requests collapse to **4 096 unique rebuilds (98% merged)** at ~14–18M req/s; 200 000 light checks collapse to 4 096 at ~20M checks/s.
 
-| Delta + light | first chunk | full load | loaded FPS |
-|---|---:|---:|---:|
-| off | 2.70 s | 3.72 s | 281 |
-| on | 2.94 s | **1.92 s** | 280 |
-
-The full-load gain is real in this pair but the teleport test is dominated by chunk generation; loaded FPS is unchanged. The deterministic win is the removed 30 fps idle lock.
-
-> The honest line: on the test laptop (AMD iGPU, 720p, 8 chunks) the loaded-FPS gap sits inside run-to-run noise, first-chunk time is a tie, and full-load completes faster in the best runs. Halving render resolution changed nothing, so this scene is vertex/CPU bound — not fill-rate bound. No fake “+200 FPS” screenshots here.
+The teleport benchmark is dominated by server chunk generation and thermal variance (full load 3.1–6.5 s, loaded FPS 251–358 across runs), and delta/light are deliberately bypassed during bulk load. The deterministic win is the **removed 30 fps AFK cap** and the load-aware budget, not a fixed +X FPS claim.
 
 ---
 

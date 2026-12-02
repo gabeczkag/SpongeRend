@@ -44,7 +44,7 @@ public final class OptimizationCatalog {
             new Entry(21, "Bounded top-K max-heap", "delta", Status.ACTIVE, "DeltaQueue.select phase 2"),
             new Entry(22, "Per-section cooldown", "delta", Status.ACTIVE, "DeltaQueue.cooldownOk"),
             new Entry(23, "Queue capacity cap", "delta", Status.ACTIVE, "DeltaQueue.configure"),
-            new Entry(24, "Farthest-request eviction", "delta", Status.ACTIVE, "DeltaQueue.evictFarthest"),
+            new Entry(24, "Farthest-request eviction", "delta", Status.READY, "DeltaQueue.evictFarthest"),
             new Entry(25, "Safe partial drain", "delta", Status.ACTIVE, "DeltaQueue.drain"),
             new Entry(26, "Teleport flush", "delta", Status.ACTIVE, "DeltaController.tick"),
             new Entry(27, "Level-epoch clear", "delta", Status.ACTIVE, "DeltaController.tick"),

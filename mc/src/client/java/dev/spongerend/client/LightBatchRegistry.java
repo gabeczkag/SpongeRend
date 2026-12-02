@@ -17,6 +17,10 @@ import dev.spongerend.optim.LightBatch;
  * Owns one {@link LightBatch} per light engine (block and sky). The mixin
  * intercepts {@code LightEngine.checkBlock}; local edits pass straight
  * through, distant checks wait for the next batch (30 ticks by default).
+ *
+ * <p>Client-thread only. The mixin first rejects every non-client thread
+ * (the integrated server has its own LightEngine instances), so no lock is
+ * needed on the hot checkBlock path.</p>
  */
 public final class LightBatchRegistry {
     private static final long[] OUT = new long[4096];
@@ -30,7 +34,7 @@ public final class LightBatchRegistry {
     private LightBatchRegistry() {
     }
 
-    public static synchronized void applyConfig(Config cfg) {
+    public static void applyConfig(Config cfg) {
         maxSize = Math.max(64, cfg.lightQueueCap);
         maxAge = Math.max(1, cfg.lightMaxAgeTicks);
         nearRadius = Math.max(0, cfg.lightNearRadius);
@@ -40,9 +44,17 @@ public final class LightBatchRegistry {
     }
 
     /** Called from the LightEngine.checkBlock mixin. */
-    public static synchronized boolean shouldDefer(LightEngine<?, ?> engine, BlockPos pos) {
+    public static boolean shouldDefer(LightEngine<?, ?> engine, BlockPos pos) {
         Config cfg = SpongeRendClient.CONFIG;
-        if (cfg == null || !cfg.lightBatching || replayEngine == engine || DeltaController.isWarmup()) {
+        if (cfg == null || !cfg.lightBatching || replayEngine == engine
+                || DeltaController.isWarmup() || !DeltaController.isRenderComplete()) {
+            return false;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        // The integrated server has its own LightEngine instances. Those must
+        // never enter this client-only queue: flushing them from the render
+        // thread corrupts ThreadedLevelLightEngine's worker queues.
+        if (mc == null || !mc.isSameThread()) {
             return false;
         }
         if (!DeltaController.hasCamera()) {
@@ -62,7 +74,7 @@ public final class LightBatchRegistry {
         return queued;
     }
 
-    public static synchronized void tick(Minecraft mc, long tick, int camX, int camY, int camZ) {
+    public static void tick(Minecraft mc, long tick, int camX, int camY, int camZ) {
         Config cfg = SpongeRendClient.CONFIG;
         if (cfg == null) {
             return;
@@ -110,7 +122,7 @@ public final class LightBatchRegistry {
         }
     }
 
-    public static synchronized void flushAll(Minecraft mc) {
+    public static void flushAll(Minecraft mc) {
         for (Map.Entry<LightEngine<?, ?>, LightBatch> entry : BATCHES.entrySet()) {
             LightBatch batch = entry.getValue();
             replayEngine = entry.getKey();
@@ -135,13 +147,13 @@ public final class LightBatchRegistry {
         DeltaStats.lightQueue = 0;
     }
 
-    public static synchronized void clear() {
+    public static void clear() {
         BATCHES.clear();
         replayEngine = null;
         DeltaStats.lightQueue = 0;
     }
 
-    public static synchronized int size() {
+    public static int size() {
         int total = 0;
         for (LightBatch batch : BATCHES.values()) {
             total += batch.size();

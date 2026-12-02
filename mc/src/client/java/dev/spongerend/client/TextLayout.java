@@ -1,54 +1,72 @@
 package dev.spongerend.client;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import net.minecraft.client.gui.Font;
 
 /**
- * Auto text hitboxes (version-agnostic): {@link #place} returns coordinates
- * for a string such that it does not overlap previously placed text —
- * first one row down, then beside to the right. The caller draws the text
- * with its own Minecraft-version API. Reset once per frame.
+ * Auto text hitboxes (version-agnostic): {@link #placePacked} returns
+ * coordinates for a string such that it does not overlap previously placed
+ * text — first one row down, then beside to the right. Primitive arrays and a
+ * packed long result: zero allocation per text per frame.
  */
 final class TextLayout {
-    record Box(int x, int y, int w, int h) {
-        boolean overlaps(Box o) {
-            return x < o.x + o.w && o.x < x + w && y < o.y + o.h && o.y < y + h;
-        }
-    }
-
-    private final List<Box> placed = new ArrayList<>();
+    private int[] xs = new int[16];
+    private int[] ys = new int[16];
+    private int[] ws = new int[16];
+    private int[] hs = new int[16];
+    private int size;
 
     void beginFrame() {
-        placed.clear();
+        size = 0;
     }
 
-    /** Returns {x, y} where the text can be drawn without overlapping others. */
-    public int[] place(Font font, String text, int x, int y) {
+    /** Returns packed {@code (x << 32) | (y & 0xFFFFFFFF)}. */
+    long placePacked(Font font, String text, int x, int y) {
         int w = font.width(text);
         int h = font.lineHeight;
-        Box box = new Box(x, y, w, h);
+        int bx = x;
+        int by = y;
 
         int shifts = 0;
-        while (collides(box) && shifts < 2) {
-            box = new Box(box.x, box.y + h + 1, w, h);
+        while (collides(bx, by, w, h) && shifts < 2) {
+            by += h + 1;
             shifts++;
         }
-        if (collides(box)) {
-            box = new Box(box.x + w + 6, box.y, w, h);
-            while (collides(box) && box.x < 8192) {
-                box = new Box(box.x + w + 6, box.y, w, h);
+        if (collides(bx, by, w, h)) {
+            bx += w + 6;
+            while (collides(bx, by, w, h) && bx < 8192) {
+                bx += w + 6;
             }
         }
 
-        placed.add(box);
-        return new int[] {box.x, box.y};
+        add(bx, by, w, h);
+        return ((long) bx << 32) | (by & 0xFFFFFFFFL);
     }
 
-    private boolean collides(Box candidate) {
-        for (Box b : placed) {
-            if (candidate.overlaps(b)) {
+    /** Legacy array form; kept for callers that still need separate values. */
+    int[] place(Font font, String text, int x, int y) {
+        long packed = placePacked(font, text, x, y);
+        return new int[] {(int) (packed >> 32), (int) packed};
+    }
+
+    private void add(int x, int y, int w, int h) {
+        if (size == xs.length) {
+            int next = size << 1;
+            xs = java.util.Arrays.copyOf(xs, next);
+            ys = java.util.Arrays.copyOf(ys, next);
+            ws = java.util.Arrays.copyOf(ws, next);
+            hs = java.util.Arrays.copyOf(hs, next);
+        }
+        xs[size] = x;
+        ys[size] = y;
+        ws[size] = w;
+        hs[size] = h;
+        size++;
+    }
+
+    private boolean collides(int x, int y, int w, int h) {
+        for (int i = 0; i < size; i++) {
+            if (x < xs[i] + ws[i] && xs[i] < x + w
+                    && y < ys[i] + hs[i] && ys[i] < y + h) {
                 return true;
             }
         }

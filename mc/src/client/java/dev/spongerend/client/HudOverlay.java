@@ -28,6 +28,7 @@ import dev.spongerend.optim.DeltaStats;
  */
 public final class HudOverlay {
     private static final TextLayout texts = new TextLayout();
+    private static final double[] GRAPH_SAMPLES = new double[64];
 
     private HudOverlay() {
     }
@@ -139,19 +140,19 @@ public final class HudOverlay {
         int graphBottom = graphTop + graphH;
 
         gui.fill(gx, gy, gx + HudLayout.Widget.GRAPH.width, gy + HudLayout.Widget.GRAPH.height, 0x900A0E14);
-        double[] samples = controller.recentFrameTimes(64); // 2 px per sample
+        int sampleCount = controller.recentFrameTimesInto(GRAPH_SAMPLES, 64);
         int barW = 2;
         double fpsMax = 120.0;
         int targetY = (int) (graphBottom - target / fpsMax * graphH);
         //? if >=26.1 {
         gui.verticalLine(gx + 4, graphTop, graphBottom, 0x40C9D4E4);
-        gui.horizontalLine(gx + 4, gx + 4 + samples.length * barW, targetY, 0x606BC1E3);
+        gui.horizontalLine(gx + 4, gx + 4 + sampleCount * barW, targetY, 0x606BC1E3);
         //?} else {
         //gui.vLine(gx + 4, graphTop, graphBottom, 0x40C9D4E4);
-        //gui.hLine(gx + 4, gx + 4 + samples.length * barW, targetY, 0x606BC1E3);
+        //gui.hLine(gx + 4, gx + 4 + sampleCount * barW, targetY, 0x606BC1E3);
         //?}
-        for (int i = 0; i < samples.length; i++) {
-            double s = samples[i];
+        for (int i = 0; i < sampleCount; i++) {
+            double s = GRAPH_SAMPLES[i];
             int h = (int) Math.min(graphH, Math.max(1, s / fpsMax * graphH));
             int color = s >= target ? 0xFF7EE36B : s >= target * 0.7 ? 0xFFE3C46B : 0xFFE36B6B;
             //? if >=26.1 {
@@ -160,8 +161,8 @@ public final class HudOverlay {
             //gui.vLine(gx + 4 + i * barW, graphBottom - h, graphBottom, color);
             //?}
         }
-        drawText(gui, font, String.format("%d fps", Math.round(fps)), gx + 10 + samples.length * barW, graphTop, 0xFFC9D4E4);
-        drawText(gui, font, "target " + (int) target, gx + 10 + samples.length * barW, graphTop + 11, 0xFF6BC1E3);
+        drawText(gui, font, String.format("%d fps", Math.round(fps)), gx + 10 + sampleCount * barW, graphTop, 0xFFC9D4E4);
+        drawText(gui, font, "target " + (int) target, gx + 10 + sampleCount * barW, graphTop + 11, 0xFF6BC1E3);
 
         // --- edit mode overlays -------------------------------------------
         if (HudLayout.isEditMode()) {
@@ -188,11 +189,13 @@ public final class HudOverlay {
 
     /** Draw with automatic text-collision avoidance (version-agnostic). */
     private static void drawText(Object gui, Font font, String text, int x, int y, int color) {
-        int[] p = texts.place(font, text, x, y);
+        long p = texts.placePacked(font, text, x, y);
+        int tx = (int) (p >> 32);
+        int ty = (int) p;
         //? if >=26.1 {
-        ((GuiGraphicsExtractor) gui).text(font, text, p[0], p[1], color);
+        ((GuiGraphicsExtractor) gui).text(font, text, tx, ty, color);
         //?} else {
-        //((GuiGraphics) gui).drawString(font, text, p[0], p[1], color, false);
+        //((GuiGraphics) gui).drawString(font, text, tx, ty, color, false);
         //?}
     }
 

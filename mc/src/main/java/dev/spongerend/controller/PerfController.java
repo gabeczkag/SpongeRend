@@ -48,6 +48,7 @@ public final class PerfController {
     /** Frame times are also kept as a snapshot source for 1% low. */
     private double cachedLow1Fps;
     private long low1FrameStamp = Long.MIN_VALUE;
+    private double[] lowScratch = new double[0];
 
     public PerfController() {
         this(128);
@@ -114,12 +115,16 @@ public final class PerfController {
         }
         low1FrameStamp = frameCount;
         int n = windowCount;
-        double[] worst = new double[n / 8 + 1];
+        int capacity = n / 8 + 1;
+        if (lowScratch.length < capacity) {
+            lowScratch = new double[capacity];
+        }
+        double[] worst = lowScratch;
         int worstLen = 0;
         for (int i = 0; i < n; i++) {
             double v = frameTimes[i];
             // Keep `worst` sorted ascending, capacity n/8+1.
-            if (worstLen < worst.length) {
+            if (worstLen < capacity) {
                 int j = worstLen++;
                 while (j > 0 && worst[j - 1] > v) {
                     worst[j] = worst[j - 1];
@@ -215,11 +220,19 @@ public final class PerfController {
     public double[] recentFrameTimes(int maxSamples) {
         int n = (int) Math.min(Math.min(frameCount, frameTimes.length), Math.max(1, maxSamples));
         double[] out = new double[n];
+        recentFrameTimesInto(out, n);
+        return out;
+    }
+
+    /** Allocation-free variant: fills {@code out}, returns the sample count. */
+    public int recentFrameTimesInto(double[] out, int maxSamples) {
+        int n = (int) Math.min(Math.min(frameCount, frameTimes.length),
+                Math.min(Math.max(1, maxSamples), out.length));
         for (int i = 0; i < n; i++) {
             int idx = (frameCursor - n + i + frameTimes.length) % frameTimes.length;
             out[i] = frameTimes[idx];
         }
-        return out;
+        return n;
     }
 
     private void clampBudget() {

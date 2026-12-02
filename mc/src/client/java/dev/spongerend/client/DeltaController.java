@@ -52,6 +52,7 @@ public final class DeltaController {
     private static float viewX;
     private static float viewZ;
     private static boolean hasCamera;
+    private static boolean renderComplete;
 
     private DeltaController() {
     }
@@ -129,6 +130,10 @@ public final class DeltaController {
             SectionUpdateTracker tracker = tracker(mc);
             flushAll(mc, tracker);
             LightBatchRegistry.flushAll(mc);
+            // Teleport is a bulk load, not a local edit. Let vanilla build the
+            // new area; batching resumes only after the render pass settles.
+            warmup = Math.max(warmup, WARMUP_TICKS);
+            renderComplete = false;
             lastCamX = camX;
             lastCamY = camY;
             lastCamZ = camZ;
@@ -149,6 +154,7 @@ public final class DeltaController {
         DeltaStats.deltaDropped = QUEUE.droppedCount();
         DeltaStats.cacheHits = CACHE.hits();
         if (tick % 200 == 0) {
+            CACHE.maintain();
             SpongeRend.LOGGER.info("delta: q={} flushed={} coalesced={} dropped={} light={}",
                     QUEUE.size(), flushed, QUEUE.coalescedCount(), QUEUE.droppedCount(),
                     LightBatchRegistry.size());
@@ -161,7 +167,7 @@ public final class DeltaController {
      */
     public static boolean shouldDefer(SectionUpdateTracker tracker, int x, int y, int z, boolean important) {
         Config cfg = SpongeRendClient.CONFIG;
-        if (cfg == null || !cfg.deltaUpdates || replaying || warmup > 0) {
+        if (cfg == null || !cfg.deltaUpdates || replaying || warmup > 0 || !renderComplete) {
             return false;
         }
         if (important) {
@@ -187,6 +193,10 @@ public final class DeltaController {
 
     public static boolean isWarmup() {
         return warmup > 0;
+    }
+
+    public static boolean isRenderComplete() {
+        return renderComplete;
     }
 
     public static long currentTick() {
@@ -294,6 +304,7 @@ public final class DeltaController {
         LightBatchRegistry.clear();
         hasLastCam = false;
         hasCamera = false;
+        renderComplete = false;
         tick = 0;
         DeltaStats.reset();
     }
