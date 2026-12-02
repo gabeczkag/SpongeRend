@@ -73,6 +73,12 @@ public final class Config {
     public boolean adaptiveRenderDistance = true;
     /** Lowest render distance adaptive mode may choose. */
     public int minRenderDistance = 4;
+
+    // LowQuality: render at a lower internal resolution and upscale.
+    /** Force a lower internal render target (for example 67% = 720p on 1080p). */
+    public boolean lowQuality = false;
+    /** Internal resolution percentage used by LowQuality. */
+    public int lowQualityScalePct = 67;
     /** Screen look preset: OFF, GOLDEN, CYAN, NOIR. */
     public String shades = "OFF";
     /** FULL_USAGE: auto-offload the CPU when it is the bottleneck (Skip Processor). */

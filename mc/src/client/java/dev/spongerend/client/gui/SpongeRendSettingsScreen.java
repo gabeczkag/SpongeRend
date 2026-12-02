@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 
 import dev.spongerend.client.HudLayout;
 import dev.spongerend.client.SpongeRendClient;
+import dev.spongerend.client.RenderScaleManager;
 import dev.spongerend.config.Config;
 import dev.spongerend.controller.PerfController;
 
@@ -92,6 +93,20 @@ public class SpongeRendSettingsScreen extends Screen {
                 v -> config.skipProcessor = v));
         addRenderableWidget(new Widgets.Toggle(COLUMN_X, y(row + 1), W,
                 Component.translatable("gui.spongerend.hud"), config.hud, v -> config.hud = v));
+        addRenderableWidget(new Widgets.Toggle(COLUMN_X, y(row + 2), W,
+                Component.translatable("gui.spongerend.lowQuality"), config.lowQuality,
+                v -> {
+                    config.lowQuality = v;
+                    RenderScaleManager.setLowQuality(v, config.lowQualityScalePct);
+                }));
+        addRenderableWidget(new Widgets.Slider(COLUMN_X, y(row + 3), W,
+                Component.translatable("gui.spongerend.lowQualityScale"),
+                unit -> {
+                    int pct = lerp(unit, 25, 100);
+                    config.lowQualityScalePct = pct;
+                    RenderScaleManager.setLowQuality(config.lowQuality, pct);
+                },
+                unit -> Component.literal(lerp(unit, 25, 100) + "%")));
 
         addRenderableWidget(new Widgets.Button(COLUMN2_X, y(row + 3), W,
                 Component.translatable("gui.spongerend.resources"),

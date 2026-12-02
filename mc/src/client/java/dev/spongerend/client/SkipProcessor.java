@@ -49,7 +49,6 @@ final class SkipProcessor {
     private int userBiomeBlend = -1;
     private ParticleStatus userParticles;
     private CloudStatus userClouds;
-    private int[] userMainTargetSize;
 
     SkipProcessor() {
     }
@@ -143,7 +142,7 @@ final class SkipProcessor {
             }
             case 5 -> {
                 double topScale = SpongeRendClient.CONFIG.topRenderScale();
-                applyRenderScale(mc, topScale);
+                RenderScaleManager.setSkipScale(topScale);
                 SpongeRend.LOGGER.warn("skip processor: still CPU-bound {} -> render scale {}% (upscale blur for smoothness)",
                         frame, (int) (topScale * 100));
             }
@@ -161,8 +160,8 @@ final class SkipProcessor {
                 SpongeRend.LOGGER.info("skip processor: headroom {} -> frame sim back to real frames", String.format("%.0f ms", frameMs));
             }
             case 4 -> {
-                restoreRenderScale(mc);
-                SpongeRend.LOGGER.info("skip processor: headroom {} -> render scale back to 100%", String.format("%.0f ms", frameMs));
+                RenderScaleManager.setSkipScale(1.0);
+                SpongeRend.LOGGER.info("skip processor: headroom {} -> render scale back to base", String.format("%.0f ms", frameMs));
             }
             case 3 -> {
                 mc.options.cloudStatus().set(userClouds);
@@ -200,46 +199,4 @@ final class SkipProcessor {
         SpongeRend.LOGGER.info("skip processor: full restore ({})", reason);
     }
 
-    private void applyRenderScale(Minecraft mc, double scale) {
-        //? if >=26.2 {
-        var target = mc.gameRenderer.mainRenderTarget();
-        //?} else {
-        //var target = mc.getMainRenderTarget();
-        //?}
-        if (target == null) {
-            return;
-        }
-        if (userMainTargetSize == null) {
-            userMainTargetSize = new int[] {target.width, target.height};
-        }
-        int w = (int) (userMainTargetSize[0] * scale);
-        int h = (int) (userMainTargetSize[1] * scale);
-        if (w != target.width || h != target.height) {
-            SpongeRend.LOGGER.info("skip processor: main render target {}x{} -> {}x{}", target.width, target.height, w, h);
-            //? if >=1.21.2 {
-            target.resize(w, h);
-            //?} else {
-            //target.resize(w, h, true);
-            //?}
-        }
-    }
-
-    private void restoreRenderScale(Minecraft mc) {
-        //? if >=26.2 {
-        var target = mc.gameRenderer.mainRenderTarget();
-        //?} else {
-        //var target = mc.getMainRenderTarget();
-        //?}
-        if (target != null && userMainTargetSize != null
-                && (target.width != userMainTargetSize[0] || target.height != userMainTargetSize[1])) {
-            SpongeRend.LOGGER.info("skip processor: main render target {}x{} -> {}x{}",
-                    target.width, target.height, userMainTargetSize[0], userMainTargetSize[1]);
-            //? if >=1.21.2 {
-            target.resize(userMainTargetSize[0], userMainTargetSize[1]);
-            //?} else {
-            //target.resize(userMainTargetSize[0], userMainTargetSize[1], true);
-            //?}
-        }
-        userMainTargetSize = null;
-    }
 }

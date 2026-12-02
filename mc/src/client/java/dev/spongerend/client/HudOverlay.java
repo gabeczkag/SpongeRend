@@ -75,7 +75,7 @@ public final class HudOverlay {
         double target = SpongeRendClient.CONFIG.targetFps;
 
         boolean nativeOn = NativeBridge.isAvailable();
-        double scale = SpongeRendClient.SKIPPER.renderScale();
+        double scale = RenderScaleManager.effectiveScale();
         int editColor = 0xFFE36BC1;
 
         // --- text panel ---------------------------------------------------
@@ -97,6 +97,9 @@ public final class HudOverlay {
         }
         if (SpongeRendClient.CONFIG.adaptiveRenderDistance && mode == PerfController.Mode.FPS_MODE) {
             state += "  rd " + mc.options.renderDistance().get();
+        }
+        if (RenderScaleManager.lowQualityActive()) {
+            state += "  LQ " + Math.round(RenderScaleManager.effectiveScale() * 100) + "%";
         }
 
         boolean ramOver = SpongeRendClient.CONFIG.maxRamMb > 0

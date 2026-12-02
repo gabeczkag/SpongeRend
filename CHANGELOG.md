@@ -2,6 +2,11 @@
 
 ## [Unreleased] — profiler + hot-path pass
 
+- **LowQuality mode**: forced internal render scale (default 67% ≈ 720p on
+  1080p), bilinear neighbor upscale to the window; Skip Processor can only
+  lower it. Toggle/slider in settings, HUD `LQ %`.
+
+
 - Bundled **Greedy Meshing Mod 0.6.3** (MIT, Sierra) for 1.21–26.3 as a nested
   jar (`META-INF/jars`); measured +32% loaded FPS on Sodium (323 → 426).
   Disable with `enabled: false` in `config/greedy_meshing.json`.

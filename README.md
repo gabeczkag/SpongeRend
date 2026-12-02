@@ -34,6 +34,15 @@ mc/                        Fabric mod (Java 25, unobfuscated 26.2, Loom, no rema
 
 How the throttle works: vanilla `SectionTaskDynamicQueue.poll(Vec3)` hands out chunk rebuild tasks. SpongeRend counts granted tasks per client tick against the controller's budget; once the budget is spent, `poll` reports nothing left until the next tick — sections render more slowly, frame time recovers. FULL USAGE removes the throttle entirely.
 
+## LowQuality mode
+
+Render at a lower internal resolution and upscale to the window: 67% ≈ 720p
+on a 1080p screen. The final blit uses Minecraft's linear filter, so missing
+pixels are interpolated from the four surrounding samples. It is a cheap
+neighbor upscale, not DLSS/FSR. Toggle/slider in **O** settings; config
+`lowQuality` / `lowQualityScalePct`. Skip Processor can only lower the scale
+further, never raise it above LowQuality.
+
 ## Bundled Greedy Meshing (1.21–26.3)
 
 SpongeRend builds for 1.21–26.3 bundle **Greedy Meshing Mod 0.6.3** (MIT,

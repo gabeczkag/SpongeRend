@@ -209,6 +209,7 @@ public class SpongeRendClient implements ClientModInitializer {
                     currentFps > 0 ? 1000.0 / currentFps : 0, budgetMs,
                     resourceBound);
             updateAdaptiveRenderDistance(client, mode);
+            RenderScaleManager.tick(client);
 
             VisibilityWatchdog.tick(client);
             //? if >=26.2 {
@@ -259,6 +260,7 @@ public class SpongeRendClient implements ClientModInitializer {
         userRenderDistance = -1;
         ADAPTIVE_DISTANCE.reset();
         CONTROLLER.apply(CONFIG.modeEnum(), CONFIG.targetFps, CONFIG.maxBudget, CONFIG.minBudget);
+        RenderScaleManager.setLowQuality(CONFIG.lowQuality, CONFIG.lowQualityScalePct);
         Profiler.setEnabled(CONFIG.profiler);
         //? if >=26.2 {
         DeltaController.applyConfig();
