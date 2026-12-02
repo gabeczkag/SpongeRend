@@ -8,7 +8,9 @@ Banner copy: "Build for being fast" in Manrope, plain cream on flat dark.
 from PIL import Image, ImageDraw, ImageFont
 import os
 
-SRC = os.path.expanduser("~/Obrazy/Zrzuty ekranu/Zrzut ekranu z 2026-12-02 15-58-54.png")
+SRC_REL = "web/modrinth/source-coolmode.png"
+SRC = SRC_REL if os.path.exists(SRC_REL) else os.path.expanduser(
+    "~/Obrazy/Zrzuty ekranu/Zrzut ekranu z 2026-12-02 15-58-54.png")
 OUT = "web/modrinth"
 FONT = "web/modrinth/fonts/Manrope.ttf"
 

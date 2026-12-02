@@ -250,7 +250,8 @@ def project_icon():
 if __name__ == "__main__":
     import os
     os.makedirs(OUT, exist_ok=True)
-    banner()
+    # banner.png / icon.png are generated from the user's screenshot by
+    # build_coolmode.py; this script only makes the small inline PNG icons.
     icon("e_rust", ORANGE, i_rust)
     icon("e_fps", CYAN, i_fps)
     icon("e_full", ORANGE, i_full)
@@ -263,7 +264,6 @@ if __name__ == "__main__":
     icon("e_install", ORANGE, i_install)
     icon("e_link", MAGENTA, i_link)
     icon("e_bench", CYAN, i_bench)
-    project_icon()
     # 32 px inline variants (markdown images render at natural size)
     for n in ("e_rust", "e_fps", "e_full", "e_ram", "e_cpu", "e_shades", "e_sponge",
               "e_keys", "e_check", "e_install", "e_link", "e_bench"):
