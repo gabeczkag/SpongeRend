@@ -36,6 +36,7 @@ public class SpongeRendClient implements ClientModInitializer {
     static final SkipProcessor SKIPPER = new SkipProcessor();
 
     private static KeyMapping toggleModeKey;
+    private static BenchmarkRunner BENCH;
     private static KeyMapping settingsKey;
     private static KeyMapping hudEditKey;
     private static long lastRamGcAt;
@@ -72,6 +73,11 @@ public class SpongeRendClient implements ClientModInitializer {
         applyConfigToController();
 
         boolean nativeCore = NativeBridge.ensureLoaded();
+        String benchLabel = System.getProperty("spongerend.benchmark");
+        if (benchLabel != null && !benchLabel.isBlank()) {
+            BENCH = new BenchmarkRunner(benchLabel, Boolean.getBoolean("spongerend.benchmark.passive"));
+            SpongeRend.LOGGER.info("SpongeRend benchmark mode: {} (passive={})", benchLabel, BENCH.isPassive());
+        }
         ResourceMonitor.ensureStarted();
         SpongeRend.LOGGER.info("SpongeRend client init: native core {} (mode {}, target {} fps)",
                 nativeCore ? "loaded" : "unavailable",
@@ -107,11 +113,21 @@ public class SpongeRendClient implements ClientModInitializer {
         //?}
 
                 ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            if (BENCH != null) {
+                BENCH.tick(client);
+                if (BENCH.isPassive()) {
+                    // baseline/Sodium runs: keep this mod out of the rendering path
+                    RenderThrottle.beginTick(Integer.MAX_VALUE, -1);
+                    return;
+                }
+            }
             PerfController.Mode mode = CONTROLLER.mode();
             // FPS_MODE keeps vanilla's recompile quota: starving recompiles is
             // what leaves sections invisible. Throttling is budget-only.
             int quota = mode == PerfController.Mode.FULL_USAGE ? 64 : -1;
-            int budget = CONTROLLER.tick();
+            // FULL USAGE means no cap at all: unlimited task budget + raised
+            // recompile quota. FPS_MODE uses the adaptive per-tick budget.
+            int budget = mode == PerfController.Mode.FULL_USAGE ? Integer.MAX_VALUE : CONTROLLER.tick();
             RenderThrottle.beginTick(budget, quota);
 
             // Skip Processor (FULL_USAGE): when the CPU is the bottleneck,

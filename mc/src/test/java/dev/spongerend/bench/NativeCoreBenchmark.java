@@ -116,12 +116,36 @@ class NativeCoreBenchmark {
         double sectionsPerSec = 1000.0 / intoMs;
         double avgQuads = (double) totalQuads / SECTIONS;
 
+        // 3) Java reference meshers on the same inputs: greedy (same algorithm
+        // as the Rust core) and naive (no merging, vanilla-style face count).
+        int[] javaQuads = new int[1];
+        i[0] = 0;
+        double javaGreedyMs = bench(SECTIONS, () -> {
+            javaQuads[0] = JavaMeshers.greedy(sections[i[0]++ % SECTIONS]);
+        });
+        int[] naiveFaces = new int[1];
+        i[0] = 0;
+        double javaNaiveMs = bench(SECTIONS, () -> {
+            naiveFaces[0] = JavaMeshers.naive(sections[i[0]++ % SECTIONS]);
+        });
+
         System.out.printf("[spongerend-bench] meshSection     (allocating): %.4f ms/section | %.0f sections/s%n",
                 allocMs, 1000.0 / allocMs);
         System.out.printf("[spongerend-bench] meshSectionInto (zero-alloc): %.4f ms/section | %.0f sections/s | %.1f quads/section%n",
                 intoMs, sectionsPerSec, avgQuads);
         System.out.printf("[spongerend-bench] zero-alloc saves %.0f%% per call%n",
                 100.0 * (1.0 - intoMs / allocMs));
+        System.out.printf("[spongerend-bench] java greedy (same algorithm): %.4f ms/section | %.0f sections/s%n",
+                javaGreedyMs, 1000.0 / javaGreedyMs);
+        System.out.printf("[spongerend-bench] java naive  (no merging):     %.4f ms/section | %.0f sections/s | %.0f faces/section%n",
+                javaNaiveMs, 1000.0 / javaNaiveMs, (double) naiveFaces[0]);
+        System.out.printf("[spongerend-bench] rust vs java greedy: %.2fx faster%n",
+                javaGreedyMs / intoMs);
+        long greedyTris = totalQuads * 2;
+        long naiveTris = (long) naiveFaces[0] * SECTIONS * 2;
+        System.out.printf("[spongerend-bench] geometry: greedy %.0f tris vs naive %.0f tris (%.0f%% fewer)%n",
+                (double) greedyTris, (double) naiveTris,
+                100.0 * (1.0 - (double) greedyTris / Math.max(1, naiveTris)));
 
         // 3) FPS controller simulation: 60 s at 20 ticks/s with a load profile
         //    (early heavy terrain load, then normal play). Frame cost uses the

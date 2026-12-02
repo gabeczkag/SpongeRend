@@ -90,6 +90,18 @@ Render scale to realna dźwignia FPS działająca jak upscaling: klatka renderow
 
 Debug HUD (lewy górny róg, `hud: true` w configu): tryb, `fps` i `low1` (1% low), czas klatki z flagą `CPU-BOUND`, zużycie budżetu chunków `granted/budget per tick`, stan Skip Processor (`SKIP x2 (scale 100%)`), status rdzenia Rust.
 
+## Promo
+
+- `showcase/spongerend_promo.mp4` — 20-second trailer rendered in Blender with MCprep assets
+  (real 1.20.1 textures and the MCprep player rig): Steve skips slow mods, installs SpongeRend,
+  the meadow builds around him, POV look, 60 FPS celebration.
+- `web/showcase.html` — the interactive Three.js version (open in a browser).
+
+## Benchmarks (pomiary)
+
+Pełny raport: [`docs/BENCHMARKS.md`](docs/BENCHMARKS.md) — meshery (Rust vs Java: 1.38×) i gra
+(Sodium 0.9.2 vs FPS MODE: +30 % settle FPS na testowym laptopie).
+
 ## Headless benchmarks
 
 No window needed — engine-side numbers, all reproducible:

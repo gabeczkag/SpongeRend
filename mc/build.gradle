@@ -93,6 +93,17 @@ loom {
 			sourceSet sourceSets.client
 		}
 	}
+
+	// Automated benchmark run: ./gradlew :26.2:runClient -Pbench=label [-PbenchPassive=true]
+	// Joins the pre-generated BenchWorld and teleports around measuring FPS.
+	if (project.hasProperty('bench')) {
+		runs {
+			client {
+				vmArg "-Dspongerend.benchmark=${project.property('bench')}"
+				vmArg "-Dspongerend.benchmark.passive=${project.findProperty('benchPassive') ?: 'false'}"
+			}
+		}
+	}
 }
 
 // Build the Rust native core and bundle the shared library into the client jar.

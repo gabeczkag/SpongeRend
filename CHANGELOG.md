@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.1.0] - 2026-12-02 — Rendering improvements
+
+### Zmienione
+- **FULL USAGE jest teraz naprawdę pełnym użyciem**: zniesiony limit 24 rebuildów/tick
+  (budżet nieograniczony) + podniesiona kwota rekompilacji 2 → 64. Więcej pracy na klatkę,
+  szybsze domykanie geometrii.
+- FPS MODE nie rusza kwoty rekompilacji (stabilność klatek), budżet adaptacyjny działa jak wcześniej.
+
+### Dodane
+- **Automatyczny benchmark in-game** (`-Pbench=<label>`): tworzy/otwiera świat SRBench,
+  teleportuje po 10 deterministycznych waypointach (±3000), mierzy FPS w oknach
+  load (3 s) i settle (5 s), zapisuje JSON w `run/spongerend-bench/` i zamyka grę.
+- **Headless benchmark mesherów**: Rust vs Java (ten sam algorytm) vs naiwny face-mesher;
+  Rust 1.38× szybszy od Javy przy identycznym wyniku, ~39 % mniej geometrii niż face-only.
+- `docs/BENCHMARKS.md` — pełne tabele (mesher + Sodium vs SpongeRend: load/settle mean,
+  median, worst min) z metodologią i zastrzeżeniami.
+
+
 Wszystkie istotne zmiany SpongeRend. Format w duchu Keep a Changelog.
 
 ## [1.0.0] - 2026-12-01

@@ -62,7 +62,7 @@ cd ../mc && ./gradlew build
 ## Sugestie na stronę projektu (Modrinth)
 
 - **Ikona**: repo `mc/src/main/resources/assets/spongerend/icon.png` (wygenerowana, 1:1).
-- **Galeria**: zrzut ekranu HUD w grze (panel + EKG), okno GUI ustawień, strona Zasoby.
+- **Galeria**: promo video (render Blender/MCPrep — `showcase/spongerend_promo.mp4`), zrzut ekranu HUD w grze (panel + EKG), okno GUI ustawień, strona Zasoby.
 - **Kategorie**: optimization, utility. **Version name**: `1.0.0 (MC 26.2)`.
 - **Required dependencies**: Fabric API. **Client-side**: tak (funkcje), **server-side**: ładowany, bierny.
 - **Changelog**: wklej `CHANGELOG.md`.
