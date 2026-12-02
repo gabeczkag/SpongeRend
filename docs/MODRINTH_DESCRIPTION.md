@@ -11,7 +11,7 @@
         |_|                |___/   rust core · adaptive fps · 1.2.0
 ```
 
-### 🧽 Two modes. One promise: **your frames belong to you.**
+### ![https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_sponge_small.png](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_sponge_small.png) Two modes. One promise: **your frames belong to you.**
 
 ```
 ┌─ FULL USAGE ──────────────────────────────────────────────┐
@@ -31,7 +31,7 @@ Press **V** in game to switch. No restart, no world reload.
 
 ---
 
-## ⚡ What's new in 1.2.0 — Rendering Improvements
+## ![https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_full_small.png](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_full_small.png) What's new in 1.2.0 — Rendering Improvements
 
 - ![Rust core](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_ram_small.png) **RAM-tuned meshing** — when the heap passes 85%, the rebuild budget is halved instead of letting the GC stutter. Optional `maxRamMb` cap adds a cooldown-limited GC. No per-frame allocations in the hot path.
 - ![Anti CPU bound](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_cpu_small.png) **Anti CPU Bound in FPS MODE too** — the Skip Processor ladder now runs in both modes (toggleable): entity shadows → biome blend → particles → clouds → render scale → frame sim. It escalates one rung at a time and climbs back when there is headroom.
@@ -39,7 +39,7 @@ Press **V** in game to switch. No restart, no world reload.
 
 ---
 
-## 🚀 Under the hood
+## ![https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_rust_small.png](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_rust_small.png) Under the hood
 
 - ![Rust](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_rust_small.png) **Rust greedy mesher** — neighbour-padded face culling, merged quads, zero-allocation JNI bridge (`meshSectionInto`). **0.2095 ms/section** measured, ~4 773 sections/s, **1.38× faster than the same algorithm in Java**.
 - ![Geometry](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_sponge_small.png) **Less geometry, same world** — greedy merging emits **4 487 quads instead of 6 244 naive faces per section (−39%)**, and a solid 16³ section collapses to 6 quads. That is the part that actually saves vertex work.
@@ -48,7 +48,7 @@ Press **V** in game to switch. No restart, no world reload.
 
 ---
 
-## 🎮 Keys
+## ![https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_keys_small.png](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_keys_small.png) Keys
 
 | Key | Action |
 |---|---|
@@ -61,7 +61,7 @@ Everything is configurable in `config/spongerend.json`; the GUI writes the same 
 
 ---
 
-## 📊 Measured, not invented
+## ![https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_bench_small.png](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_bench_small.png) Measured, not invented
 
 Headless mesher benchmark (Java 25 + JNI, identical synthetic sections):
 
@@ -87,7 +87,7 @@ Full protocol, per-waypoint tables, render-scale and render-distance experiments
 
 ---
 
-## ✅ Compatibility
+## ![https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_check_small.png](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_check_small.png) Compatibility
 
 ```
 minecraft   1.20.1 · 1.21.1 · 26.2   (separate jars, pick yours)
@@ -102,7 +102,7 @@ Not compatible with renderers that replace the chunk pipeline in ways that bypas
 
 ---
 
-## 📦 Install
+## ![https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_install_small.png](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_install_small.png) Install
 
 1. Install **Fabric Loader** for your Minecraft version.
 2. Drop **Fabric API** and the matching **SpongeRend** jar into `mods/`.
@@ -112,7 +112,7 @@ No config needed to start: defaults are FPS MODE, target 60, HUD on.
 
 ---
 
-## 🔗 Links
+## ![https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_link_small.png](https://raw.githubusercontent.com/gabeczkag/SpongeRend/main/web/modrinth/e_link_small.png) Links
 
 - **Source + issues:** [github.com/gabeczkag/SpongeRend](https://github.com/gabeczkag/SpongeRend)
 - **Benchmarks:** [docs/BENCHMARKS.md](https://github.com/gabeczkag/SpongeRend/blob/main/docs/BENCHMARKS.md)

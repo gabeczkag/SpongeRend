@@ -182,6 +182,40 @@ def i_shades(d, S, c):
     d.line([(15, 29), (20, 34)], fill=c, width=2)
 
 
+def i_keys(d, S, c):
+    d.rounded_rectangle((10, 20, 54, 44), radius=4, outline=c, width=3)
+    for row, y in enumerate((26, 34)):
+        for col, x in enumerate((16, 25, 34, 43)):
+            if row == 1 and col == 3:
+                d.line([(x, y + 3), (x + 7, y + 3)], fill=c, width=3)
+            else:
+                d.rectangle((x, y, x + 5, y + 5), outline=c, width=2)
+
+
+def i_check(d, S, c):
+    d.line([(14, 33), (26, 45), (50, 19)], fill=c, width=6, joint="curve")
+
+
+def i_install(d, S, c):
+    d.line([(32, 12), (32, 38)], fill=c, width=4)
+    d.line([(22, 28), (32, 40), (42, 28)], fill=c, width=4, joint="curve")
+    d.line([(14, 46), (50, 46)], fill=c, width=4)
+    d.line([(14, 46), (14, 52)], fill=c, width=4)
+    d.line([(50, 46), (50, 52)], fill=c, width=4)
+
+
+def i_link(d, S, c):
+    d.arc((10, 22, 34, 42), 40, 220, fill=c, width=4)
+    d.arc((30, 22, 54, 42), 220, 40, fill=c, width=4)
+    d.line([(23, 32), (41, 32)], fill=c, width=3)
+
+
+def i_bench(d, S, c):
+    d.line([(12, 50), (52, 50)], fill=c, width=3)
+    for x, h in ((18, 14), (28, 24), (38, 34), (48, 20)):
+        d.rectangle((x - 4, 50 - h, x + 2, 48), fill=c)
+
+
 def i_sponge(d, S, c):
     d.rounded_rectangle((14, 16, 50, 48), radius=5, outline=c, width=3)
     for hx, hy, r in ((24, 26, 4), (38, 22, 3), (40, 36, 5), (26, 40, 3)):
@@ -224,8 +258,14 @@ if __name__ == "__main__":
     icon("e_cpu", MAGENTA, i_cpu)
     icon("e_shades", YELLOW, i_shades)
     icon("e_sponge", YELLOW, i_sponge)
+    icon("e_keys", CYAN, i_keys)
+    icon("e_check", GREEN, i_check)
+    icon("e_install", ORANGE, i_install)
+    icon("e_link", MAGENTA, i_link)
+    icon("e_bench", CYAN, i_bench)
     project_icon()
     # 32 px inline variants (markdown images render at natural size)
-    for n in ("e_rust", "e_fps", "e_full", "e_ram", "e_cpu", "e_shades", "e_sponge"):
+    for n in ("e_rust", "e_fps", "e_full", "e_ram", "e_cpu", "e_shades", "e_sponge",
+              "e_keys", "e_check", "e_install", "e_link", "e_bench"):
         im = Image.open(f"{OUT}/{n}.png").resize((32, 32), Image.LANCZOS)
         im.save(f"{OUT}/{n}_small.png", optimize=True)
