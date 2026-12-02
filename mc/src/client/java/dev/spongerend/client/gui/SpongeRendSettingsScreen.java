@@ -60,13 +60,6 @@ public class SpongeRendSettingsScreen extends Screen {
                 Component.translatable("gui.spongerend.renderScale"),
                 unit -> config.renderScalePct = lerp(unit, 25, 100),
                 unit -> Component.literal(lerp(unit, 25, 100) + "%")));
-        addRenderableWidget(new Widgets.Slider(COLUMN_X, y(row++), W,
-                Component.translatable("gui.spongerend.frameSimX"),
-                unit -> config.frameSimX = lerp(unit, 1, 10),
-                unit -> {
-                    int x = lerp(unit, 1, 10);
-                    return Component.literal("x" + x + (x == 1 ? " (real frames)" : " (fewer real frames)"));
-                }));
 
         // Right column: resources (vanilla distances) + mode.
         var distance = mc.options.renderDistance();
@@ -151,10 +144,10 @@ public class SpongeRendSettingsScreen extends Screen {
         int gw = this.width;
         int gh = this.height;
         gui.fill(0, 0, gw, gh, 0xB0000000);
-        Widgets.centered(gui, font, this.title, gw / 2, 16, 0xFFFFFFFF);
-        Widgets.text(gui, font, Component.translatable("gui.spongerend.coreSection"), COLUMN_X, 30, ACCENT);
-        Widgets.text(gui, font, Component.translatable("gui.spongerend.resourcesSection"), COLUMN2_X, 30, ACCENT);
-        Widgets.text(gui, font, Component.translatable("gui.spongerend.hint", "O", "G", "V"),
+        gui.centered(font, this.title, gw / 2, 16, 0xFFFFFFFF);
+        gui.text(font, Component.translatable("gui.spongerend.coreSection"), COLUMN_X, 30, ACCENT);
+        gui.text(font, Component.translatable("gui.spongerend.resourcesSection"), COLUMN2_X, 30, ACCENT);
+        gui.text(font, Component.translatable("gui.spongerend.hint", "O", "G", "V"),
                 COLUMN_X, gh - 14, TEXT);
     }
     /** Screen opening differs between Minecraft versions. */

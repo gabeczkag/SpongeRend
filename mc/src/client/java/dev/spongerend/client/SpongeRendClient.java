@@ -43,6 +43,9 @@ public class SpongeRendClient implements ClientModInitializer {
     private static KeyMapping hudEditKey;
     private static KeyMapping shadesKey;
     private static long lastRamGcAt;
+    //? if >=26.1 {
+    private static boolean afkLimitApplied;
+    //?}
 
     /** Enforces the resource caps; returns true when GPU/VRAM is over cap. */
     private static boolean checkResourceCaps(Minecraft mc) {
@@ -74,6 +77,9 @@ public class SpongeRendClient implements ClientModInitializer {
     public void onInitializeClient() {
         CONFIG = Config.load();
         applyConfigToController();
+        //? if >=26.1 {
+        DeltaController.applyConfig();
+        //?}
 
         boolean nativeCore = NativeBridge.ensureLoaded();
         //? if >=26.1 {
@@ -82,6 +88,9 @@ public class SpongeRendClient implements ClientModInitializer {
             BENCH = new BenchmarkRunner(benchLabel, Boolean.getBoolean("spongerend.benchmark.passive"));
             SpongeRend.LOGGER.info("SpongeRend benchmark mode: {} (passive={})", benchLabel, BENCH.isPassive());
         }
+        //?}
+        //? if >=26.1 {
+        applyAfkLimit();
         //?}
         ResourceMonitor.ensureStarted();
         SpongeRend.LOGGER.info("SpongeRend client init: native core {} (mode {}, target {} fps)",
@@ -121,6 +130,9 @@ public class SpongeRendClient implements ClientModInitializer {
 
                 ClientTickEvents.END_CLIENT_TICK.register(client -> {
             //? if >=26.1 {
+            applyAfkLimit();
+            //?}
+            //? if >=26.1 {
             if (BENCH != null) {
                 BENCH.tick(client);
                 if (BENCH.isPassive()) {
@@ -136,7 +148,26 @@ public class SpongeRendClient implements ClientModInitializer {
             int quota = mode == PerfController.Mode.FULL_USAGE ? 64 : -1;
             // FULL USAGE means no cap at all: unlimited task budget + raised
             // recompile quota. FPS_MODE uses the adaptive per-tick budget.
-            int budget = mode == PerfController.Mode.FULL_USAGE ? Integer.MAX_VALUE : CONTROLLER.tick();
+            int budget;
+            if (mode == PerfController.Mode.FULL_USAGE) {
+                budget = Integer.MAX_VALUE;
+            } else {
+                //? if >=26.1 {
+                // Load-aware budget: never throttle the initial chunk pass.
+                // FPS_MODE is for steady state; starving the first render is
+                // what turns a 3 s load into a 20 s one.
+                if (client.level != null && !client.levelRenderer.hasRenderedAllSections()) {
+                    // Hard load override: maxBudget is an FPS_MODE steady-state
+                    // value (users may set 8); it must not throttle first load.
+                    CONTROLLER.warmup(20);
+                    budget = Integer.MAX_VALUE;
+                } else {
+                    budget = CONTROLLER.tick();
+                }
+                //?} else {
+                //budget = CONTROLLER.tick();
+                //?}
+            }
             // RAM optimization: under heap pressure halve the meshing budget
             // (less garbage per tick) instead of letting the GC stutter.
             if (ResourceMonitor.ramUsedPct() >= 85 && budget != Integer.MAX_VALUE) {
@@ -154,6 +185,9 @@ public class SpongeRendClient implements ClientModInitializer {
                     resourceBound);
 
             VisibilityWatchdog.tick(client);
+            //? if >=26.1 {
+            DeltaController.tick(client);
+            //?}
 
             while (toggleModeKey.consumeClick()) {
                 PerfController.Mode next = mode == PerfController.Mode.FULL_USAGE
@@ -191,7 +225,36 @@ public class SpongeRendClient implements ClientModInitializer {
 
     public static void applyConfigToController() {
         CONTROLLER.apply(CONFIG.modeEnum(), CONFIG.targetFps, CONFIG.maxBudget, CONFIG.minBudget);
+        //? if >=26.1 {
+        DeltaController.applyConfig();
+        afkLimitApplied = false;
+        applyAfkLimit();
+        //?}
     }
+
+    //? if >=26.1 {
+    /** Minecraft's AFK limiter is the source of the 30 fps lock after idle. */
+    private static void applyAfkLimit() {
+        if (afkLimitApplied) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.options == null || CONFIG == null) {
+            return;
+        }
+        try {
+            var mode = CONFIG.disableAfkFpsLimit
+                    ? net.minecraft.client.InactivityFpsLimit.MINIMIZED
+                    : net.minecraft.client.InactivityFpsLimit.AFK;
+            mc.options.inactivityFpsLimit().set(mode);
+            afkLimitApplied = true;
+            SpongeRend.LOGGER.info("AFK FPS limit: {} (30 fps idle lock {})",
+                    mode.getSerializedName(), CONFIG.disableAfkFpsLimit ? "disabled" : "enabled");
+        } catch (Throwable t) {
+            SpongeRend.LOGGER.debug("afk fps limit: {}", t.toString());
+        }
+    }
+    //?}
 
     private static void showMode(PerfController.Mode mode) {
         Minecraft mc = Minecraft.getInstance();

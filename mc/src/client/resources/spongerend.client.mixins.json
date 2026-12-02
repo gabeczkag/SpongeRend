@@ -4,6 +4,7 @@
 	"compatibilityLevel": "${mixin_compat}",
 	"client": [
 		"MinecraftFrameTimeMixin",
+		${modern_throttle_mixin}
 		${legacy_throttle_mixin}
 		"MouseHandlerMixin"
 	],

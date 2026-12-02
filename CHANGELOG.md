@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.3.0] - 2026-12-02 — Delta rendering: 50+ optimizations
+
+### Dodane
+- **Delta rendering**: `SectionUpdateTracker.setDirty` jest przechwytywany; nie-important
+  requesty trafiają do prymitywnej kolejki long-key, są deduplikowane, starzone i wypuszczane
+  w batchach 96 / 2 ticki, najbliższe najpierw. Edycje gracza przechodzą natychmiast.
+- **Light batching**: sprawdzenia światła w promieniu 4 bloków idą od razu; dalsze są
+  kolejkowane i wypuszczane co 30 ticków z budżetem 1024. Duże wybuchy/fluidy nie zabijają klatki.
+- **50 nowych algorytmów** (46 aktywnych + 4 gotowe) plus 10 istniejących technik natywnych:
+  pełna lista w `docs/DELTA_RENDERING.md`.
+- **Load-aware budget**: FPS_MODE nie dusi pierwszego renderu; dopóki świat się nie dokończy,
+  budżet jest maksymalny. Naprawia 20-sekundowy ogon full-load.
+- **Koniec 30 fps capa po bezczynności**: `inactivityFpsLimit` wymuszony na `MINIMIZED`
+  (`disableAfkFpsLimit`), a Skip Processor nie zapisuje już `framerateLimit`.
+
+### Naprawione
+- **Mixin kolejki chunków na 26.2 nie był wpisany do configu** — dotychczasowy throttle
+  26.2 w ogóle nie działał. Teraz jest aktywny i objęty load-aware budgetem.
+- Usunięty slider „frame sim", który potrafił zablokować FPS na 30.
+
+
 ## [1.2.0] - 2026-12-02 — Rendering improvements
 
 ### Dodane

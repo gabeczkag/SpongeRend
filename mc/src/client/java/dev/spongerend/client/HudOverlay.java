@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import dev.spongerend.SpongeRend;
 import dev.spongerend.controller.PerfController;
 import dev.spongerend.nativebridge.NativeBridge;
+import dev.spongerend.optim.DeltaStats;
 
 /**
  * Debug overlay: text panel (mode, FPS, 1% low, frame time, budget, skip
@@ -74,7 +75,6 @@ public final class HudOverlay {
 
         boolean nativeOn = NativeBridge.isAvailable();
         double scale = SpongeRendClient.SKIPPER.renderScale();
-        int frameSimX = SpongeRendClient.CONFIG.frameSimX;
         int editColor = 0xFFE36BC1;
 
         // --- text panel ---------------------------------------------------
@@ -93,9 +93,6 @@ public final class HudOverlay {
             state = "max throughput";
         } else {
             state = "target " + SpongeRendClient.CONFIG.targetFps + " fps";
-        }
-        if (frameSimX > 1) {
-            state += "  sim x" + frameSimX;
         }
 
         boolean ramOver = SpongeRendClient.CONFIG.maxRamMb > 0
@@ -119,10 +116,13 @@ public final class HudOverlay {
         drawText(gui, font, String.format("ram %d%% (%d/%d MB)", ResourceMonitor.ramUsedPct(),
                 ResourceMonitor.ramUsedMb(), ResourceMonitor.ramMaxMb()), px + 4, py + 70,
                 ramOver ? 0xFFE36B6B : 0xFF8FA3B8);
+        drawText(gui, font, String.format("dQ %d  dF %d  LQ %d",
+                DeltaStats.deltaQueue, DeltaStats.deltaFlushed, DeltaStats.lightQueue), px + 4, py + 81,
+                0xFF8FA3B8);
         if (nvidia) {
             drawText(gui, font, String.format("gpu %d%%  vram %d%% (%d/%d MB)",
                     ResourceMonitor.gpuUtilPct(), ResourceMonitor.vramUsedPct(),
-                    ResourceMonitor.vramUsedMb(), ResourceMonitor.vramTotalMb()), px + 4, py + 81,
+                    ResourceMonitor.vramUsedMb(), ResourceMonitor.vramTotalMb()), px + 4, py + 92,
                     gpuOver || vramOver ? 0xFFE36B6B : 0xFF8FA3B8);
         }
 

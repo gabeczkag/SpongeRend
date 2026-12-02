@@ -97,6 +97,13 @@ Debug HUD (lewy górny róg, `hud: true` w configu): tryb, `fps` i `low1` (1% lo
   the meadow builds around him, POV look, 60 FPS celebration.
 - `web/showcase.html` — the interactive Three.js version (open in a browser).
 
+## 1.3.0 — Delta rendering (50+ optimizations)
+
+- Tylko zmienione sekcje, dedup + priorytety + batch 96/2 ticki
+- Light batching: lokalne od razu, dalsze co 30 ticków
+- Load-aware budget (brak 20 s ogona) i koniec 30 fps capa po bezczynności
+- Pełna lista: [`docs/DELTA_RENDERING.md`](docs/DELTA_RENDERING.md)
+
 ## 1.2.0 — Rendering improvements
 
 - **SpongeShades** — presety Golden Hour / Cyan Night / Noir (~0 fps, klawisz J)

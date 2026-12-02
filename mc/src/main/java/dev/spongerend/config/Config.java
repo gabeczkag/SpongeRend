@@ -27,6 +27,38 @@ public final class Config {
     public boolean hud = true;
     /** FPS_MODE also runs the Skip Processor ladder (anti CPU-bound relief). */
     public boolean antiCpuBound = true;
+    /** Disable Minecraft's "reduce FPS when AFK" limiter (30 fps after minutes idle). */
+    public boolean disableAfkFpsLimit = true;
+
+    // Delta rendering: rebuild only sections that changed, in bounded batches.
+    /** Coalesce/defer non-important section dirty updates. */
+    public boolean deltaUpdates = true;
+    /** Flush the delta queue every N client ticks. */
+    public int deltaIntervalTicks = 2;
+    /** Maximum section rebuild requests released per flush. */
+    public int deltaBudget = 96;
+    /** Requests older than this bypass the budget (starvation guard). */
+    public int deltaMaxAgeTicks = 40;
+    /** Pending-request cap; farthest requests are evicted first. */
+    public int deltaQueueCap = 8192;
+    /** Do not re-request the same section more often than this. */
+    public int deltaCooldownTicks = 1;
+    /** Metadata cache capacity (last build/access, hash, flags). */
+    public int deltaCacheCap = 4096;
+
+    // Light batching: far light checks are released every N ticks.
+    /** Defer non-local light checks instead of running all of them per frame. */
+    public boolean lightBatching = true;
+    /** Release queued light checks every N client ticks. */
+    public int lightIntervalTicks = 30;
+    /** Maximum light checks released per flush. */
+    public int lightBudget = 1024;
+    /** Pending light-check cap; overflow passes through to vanilla. */
+    public int lightQueueCap = 8192;
+    /** Starved light checks are released even outside the nearest batch. */
+    public int lightMaxAgeTicks = 90;
+    /** Block radius around the player where light updates are never deferred. */
+    public int lightNearRadius = 4;
     /** Screen look preset: OFF, GOLDEN, CYAN, NOIR. */
     public String shades = "OFF";
     /** FULL_USAGE: auto-offload the CPU when it is the bottleneck (Skip Processor). */
@@ -42,9 +74,9 @@ public final class Config {
     /** VRAM used percent above which Skip Processor escalates. */
     public int maxVramPct = 0;
     /**
-     * Frame simulation multiplier (1..10): when the Skip Processor ladder
-     * reaches it, the engine renders at target/X real frames and leans on
-     * the render-scale blur for perceived smoothness. 1 = every frame real.
+     * Legacy frame-sim multiplier. Kept for config compatibility; the
+     * automatic framerate cap was removed because it produced a hard 30 fps
+     * lock after idle. 1 = every frame real.
      */
     public int frameSimX = 1;
 

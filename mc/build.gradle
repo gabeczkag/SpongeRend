@@ -133,8 +133,9 @@ tasks.named('processClientResources') {
 	// the legacy throttle mixin does not exist on 26.x.
 	def mixinCompat = unobfuscated ? 'JAVA_25' : (javaVersion == 21 ? 'JAVA_21' : 'JAVA_17')
 	def legacyMixin = unobfuscated ? '' : '"LegacySectionThrottleMixin",'
+	def modernMixin = unobfuscated ? '"SectionTaskDynamicQueueMixin",\n\t\t"SectionUpdateTrackerMixin",\n\t\t"LightEngineMixin",' : ''
 	filesMatching('spongerend.client.mixins.json') {
-		expand legacy_throttle_mixin: legacyMixin, mixin_compat: mixinCompat
+		expand modern_throttle_mixin: modernMixin, legacy_throttle_mixin: legacyMixin, mixin_compat: mixinCompat
 	}
 }
 

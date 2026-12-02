@@ -80,7 +80,9 @@ final class SkipProcessor {
 
         // Resource caps (GPU %, VRAM): same ladder as frame-time pressure,
         // escalated at most one step per second while over the cap.
-        int maxLevel = Math.max(5, SpongeRendClient.CONFIG.frameSimX > 1 ? 6 : 5);
+        // Never escalate to a framerate-limit step: capping FPS is not a
+        // performance win, and it left users stuck at 30 fps after idle.
+        int maxLevel = 5;
         if (resourceBound && level < maxLevel) {
             freeTicks = 0;
             if (++resourceTicks >= 20) {
@@ -144,17 +146,6 @@ final class SkipProcessor {
                 applyRenderScale(mc, topScale);
                 SpongeRend.LOGGER.warn("skip processor: still CPU-bound {} -> render scale {}% (upscale blur for smoothness)",
                         frame, (int) (topScale * 100));
-            }
-            case 6 -> {
-                // Frame sim ×X: render target/X real frames, let the render
-                // scale blur carry perceived smoothness. Off unless X > 1.
-                int x = Math.max(1, SpongeRendClient.CONFIG.frameSimX);
-                if (userFramerateLimit < 0) {
-                    userFramerateLimit = mc.options.framerateLimit().get();
-                }
-                mc.options.framerateLimit().set(Math.max(30, SpongeRendClient.CONFIG.targetFps / x));
-                SpongeRend.LOGGER.warn("skip processor: still CPU-bound {} -> frame sim x{} (renders {} real frames, target {})",
-                        frame, x, SpongeRendClient.CONFIG.targetFps / x, SpongeRendClient.CONFIG.targetFps);
             }
             default -> level = 5;
         }

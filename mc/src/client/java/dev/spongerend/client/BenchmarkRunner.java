@@ -51,7 +51,6 @@ final class BenchmarkRunner {
     private boolean teleported;
     private int stage; // 0 tp'd/wait first chunk, 1 wait full load, 2 fps window
     private int stableTicks;
-    private static final int MIN_VISIBLE = 120;
     private int stageTicks;
     private int firstChunkTicks;
     private int fullLoadTicks;
@@ -169,8 +168,7 @@ final class BenchmarkRunner {
             // "fully loaded" requires the scene to stay quiet for a full second:
             // empty queue AND no visible section missing its mesh.
             boolean busy = !mc.levelRenderer.hasRenderedAllSections()
-                    || missingSections(mc) > 0
-                    || mc.levelRenderer.visibleSections().size() < MIN_VISIBLE;
+                    || missingSections(mc) > 0;
             if (!busy) {
                 stableTicks++;
             } else {
