@@ -78,5 +78,16 @@
   "gui.spongerend.resources.gpuUnknown": "GPU: no reading",
   "gui.spongerend.resources.reset": "Caps off",
   "hud.spongerend.toast.full": "SpongeRend: Full power",
-  "hud.spongerend.toast.saver": "SpongeRend: FPS saver (target %s)"
+  "hud.spongerend.toast.saver": "SpongeRend: FPS saver (target %s)",
+  "gui.spongerend.advanced": "Advanced...",
+  "gui.spongerend.advanced.title": "SpongeRend — advanced",
+  "gui.spongerend.advanced.subtitle": "Relief and diagnostics",
+  "gui.spongerend.advanced.section": "ADVANCED",
+  "gui.spongerend.advanced.relief": "Max relief step",
+  "gui.spongerend.advanced.minRenderDistance": "Min render distance",
+  "gui.spongerend.advanced.shaderMinFps": "Shader min FPS",
+  "gui.spongerend.advanced.deltaUpdates": "Delta updates",
+  "gui.spongerend.advanced.lightBatching": "Light batching",
+  "gui.spongerend.advanced.profiler": "Profiler",
+  "gui.spongerend.advanced.hint": "0 = relief off · changes live"
 }

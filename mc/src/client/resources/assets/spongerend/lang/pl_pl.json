@@ -78,5 +78,16 @@
   "gui.spongerend.resources.gpuUnknown": "GPU: brak odczytu",
   "gui.spongerend.resources.reset": "Wyłącz limity",
   "hud.spongerend.toast.full": "SpongeRend: Pełna moc",
-  "hud.spongerend.toast.saver": "SpongeRend: Oszczędzanie FPS (cel %s)"
+  "hud.spongerend.toast.saver": "SpongeRend: Oszczędzanie FPS (cel %s)",
+  "gui.spongerend.advanced": "Zaawansowane...",
+  "gui.spongerend.advanced.title": "SpongeRend — zaawansowane",
+  "gui.spongerend.advanced.subtitle": "Odciążanie i diagnostyka",
+  "gui.spongerend.advanced.section": "ZAAWANSOWANE",
+  "gui.spongerend.advanced.relief": "Maks. krok odciążania",
+  "gui.spongerend.advanced.minRenderDistance": "Min. zasięg renderowania",
+  "gui.spongerend.advanced.shaderMinFps": "Min. FPS z shaderami",
+  "gui.spongerend.advanced.deltaUpdates": "Aktualizacje delta",
+  "gui.spongerend.advanced.lightBatching": "Grupowanie światła",
+  "gui.spongerend.advanced.profiler": "Profiler",
+  "gui.spongerend.advanced.hint": "0 = bez odciążania · zmiany live"
 }

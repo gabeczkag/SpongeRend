@@ -18,6 +18,9 @@
   short labels, disabled-state styling, mode/status readouts, and sliders that
   initialise from config instead of showing the 0.5 default (the old GPU/VRAM
   sliders displayed 63% even when the cap was OFF). "Caps off" resets limits.
+- **Advanced settings page**: cap the relief ladder (`maxSkipLevel` 0–4/5),
+  set the minimum adaptive render distance, the ShaderGuard FPS floor, and
+  toggle delta updates / light batching / profiler without editing JSON.
 - **HUD naming**: FULL USAGE/FPS MODE → Full power/FPS saver; SKIP xN → Auto
   relief step N/4–5; dQ/dF/LQ → Queue/light/scale; 1% low now actually reports
   the slowest frames (it used to keep the fastest ones and could exceed FPS).

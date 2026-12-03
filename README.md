@@ -126,7 +126,7 @@ Przekroczenie progu przez 2 s eskaluje drabinkę odciążania (cienie → biome 
 | **O** | **GUI ustawień** (własne widgety) |
 | **G** | **tryb edycji HUD** — przeciągaj widgety myszką |
 
-GUI ustawień (O) ma trzy karty: **Wydajność** (cel FPS, przebudowy max/min na tick, auto-odciążanie, HUD), **Obraz** (skala renderu 1.20–26.1, niższa rozdzielczość, SpongeMotion, auto shadery) i **Świat i HUD** (zasięg renderowania/symulacji, tryb oszczędny, przeciąganie HUD, limity zasobów). Wszystko aplikuje się na żywo i zapisuje do `config/spongerend.json` po zamknięciu; suwaki startują z aktualnych wartości configu, nie z domyślnych 50%.
+GUI ustawień (O) ma trzy karty: **Wydajność** (cel FPS, przebudowy max/min na tick, auto-odciążanie, HUD), **Obraz** (skala renderu 1.20–26.1, niższa rozdzielczość, SpongeMotion, auto shadery) i **Świat i HUD** (zasięg renderowania/symulacji, tryb oszczędny, przeciąganie HUD, limity zasobów). Przycisk **Zaawansowane...** dodaje cap drabinki odciążania (0–4/5), minimalny zasięg, próg FPS dla ShaderGuard oraz przełączniki delta/light/profiler. Wszystko aplikuje się na żywo i zapisuje do `config/spongerend.json` po zamknięciu; suwaki startują z aktualnych wartości configu, nie z domyślnych 50%.
 
 Tryb edycji HUD (G): widgety (panel tekstowy i wykres EKG) dostają różowe obrysy — chwytasz lewym przyciskiem i przeciągasz gdzie chcesz; pozycja zapisuje się po puszczeniu (też do configu). Każdy widget niezależnie.
 

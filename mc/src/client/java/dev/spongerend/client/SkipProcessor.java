@@ -81,7 +81,14 @@ final class SkipProcessor {
         // escalated at most one step per second while over the cap.
         // Never escalate to a framerate-limit step: capping FPS is not a
         // performance win, and it left users stuck at 30 fps after idle.
-        int maxLevel = 5;
+        int maxLevel = Math.max(0, Math.min(5, SpongeRendClient.CONFIG.maxSkipLevel));
+        if (level > maxLevel) {
+            // The user lowered the cap: restore the extra steps immediately.
+            while (level > maxLevel) {
+                deescalate(mc, avgFrameMs, budgetMs);
+            }
+            return;
+        }
         if (resourceBound && level < maxLevel) {
             freeTicks = 0;
             if (++resourceTicks >= 20) {

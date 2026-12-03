@@ -180,8 +180,11 @@ public class SpongeRendSettingsScreen extends Screen {
                 Component.translatable("gui.spongerend.resourcesShort"),
                 () -> openScreen(new ResourceSettingsScreen(this))));
 
-        int doneY = Math.max(topY + cardH + 4, this.height - 44);
-        addRenderableWidget(new Widgets.Button(this.width / 2 - 50, doneY, 100,
+        int footerY = Math.max(topY + cardH + 4, this.height - 44);
+        addRenderableWidget(new Widgets.Button(this.width / 2 - 120, footerY, 110,
+                Component.translatable("gui.spongerend.advanced"),
+                () -> openScreen(new AdvancedSettingsScreen(this))));
+        addRenderableWidget(new Widgets.Button(this.width / 2 + 10, footerY, 110,
                 Component.translatable("gui.spongerend.done"), this::onClose));
     }
 

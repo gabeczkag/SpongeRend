@@ -90,6 +90,8 @@ public final class Config {
     public String shades = "OFF";
     /** FULL_USAGE: auto-offload the CPU when it is the bottleneck (Skip Processor). */
     public boolean skipProcessor = true;
+    /** Highest relief step the auto-tuner may use (0 = off, 5 = render scale on 1.20–26.1). */
+    public int maxSkipLevel = 5;
     /** How low the Skip Processor may scale the main render target, percent. */
     public int renderScalePct = 50;
 

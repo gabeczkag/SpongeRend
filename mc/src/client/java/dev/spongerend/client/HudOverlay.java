@@ -91,7 +91,8 @@ public final class HudOverlay {
         boolean relief = SpongeRendClient.SKIPPER.isActive();
         String state;
         if (relief) {
-            int reliefMax = RenderScaleManager.supported() ? 5 : 4;
+            int reliefMax = Math.min(SpongeRendClient.CONFIG.maxSkipLevel,
+                    RenderScaleManager.supported() ? 5 : 4);
             int reliefLevel = Math.min(SpongeRendClient.SKIPPER.level(), reliefMax);
             state = tr("hud.spongerend.relief", reliefLevel, reliefMax);
         } else if (mode == PerfController.Mode.FULL_USAGE) {
