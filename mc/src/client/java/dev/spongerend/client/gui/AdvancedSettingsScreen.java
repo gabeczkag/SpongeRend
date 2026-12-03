@@ -83,7 +83,8 @@ public class AdvancedSettingsScreen extends Screen {
                 Component.translatable("gui.spongerend.advanced.profiler"), config.profiler,
                 v -> config.profiler = v));
 
-        addRenderableWidget(new Widgets.Button(this.width / 2 - 50, this.height - 24, 100,
+        int doneY = Math.max(topY + cardH + 2, this.height - 36);
+        addRenderableWidget(new Widgets.Button(this.width / 2 - 50, doneY, 100,
                 Component.translatable("gui.spongerend.done"), this::onClose));
     }
 
