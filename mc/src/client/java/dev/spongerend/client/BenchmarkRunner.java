@@ -13,6 +13,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import dev.spongerend.SpongeRend;
+import dev.spongerend.client.gui.ResourceSettingsScreen;
+import dev.spongerend.client.gui.SpongeRendSettingsScreen;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.server.MinecraftServer;
@@ -57,6 +59,9 @@ final class BenchmarkRunner {
     private int firstChunkTicks;
     private int fullLoadTicks;
     private boolean shotDone;
+    private boolean uiPreview;
+    private boolean uiOpened;
+    private int uiTicks;
     private final List<Double> fpsLoaded = new ArrayList<>();
     private final List<long[]> results = new ArrayList<>();
     private Path outDir;
@@ -111,6 +116,7 @@ final class BenchmarkRunner {
         }
         if (outDir == null) {
             outDir = mc.gameDirectory.toPath().resolve("spongerend-bench");
+            uiPreview = Boolean.getBoolean("spongerend.benchmark.ui");
             try {
                 Files.createDirectories(outDir);
             } catch (IOException e) {
@@ -133,6 +139,44 @@ final class BenchmarkRunner {
         }
 
         if (ticks++ < STARTUP_TICKS) {
+            return;
+        }
+        if (uiPreview) {
+            uiTicks++;
+            if (!uiOpened) {
+                uiOpened = true;
+                mc.setScreenAndShow(new SpongeRendSettingsScreen(null));
+                SpongeRend.LOGGER.info("benchmark[{}]: UI preview opened", label);
+            } else if (uiTicks == 6) {
+                File file = outDir.resolve(label + "-ui.png").toFile();
+                Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+                    try {
+                        image.writeToFile(file);
+                        SpongeRend.LOGGER.info("benchmark[{}]: UI screenshot {}", label, file);
+                    } catch (IOException e) {
+                        SpongeRend.LOGGER.warn("benchmark[{}]: UI screenshot failed: {}", label, e.toString());
+                    } finally {
+                        image.close();
+                    }
+                });
+            } else if (uiTicks == 8) {
+                mc.setScreenAndShow(new ResourceSettingsScreen(null));
+            } else if (uiTicks == 14) {
+                File file = outDir.resolve(label + "-resources.png").toFile();
+                Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+                    try {
+                        image.writeToFile(file);
+                        SpongeRend.LOGGER.info("benchmark[{}]: resource screenshot {}", label, file);
+                    } catch (IOException e) {
+                        SpongeRend.LOGGER.warn("benchmark[{}]: resource screenshot failed: {}", label, e.toString());
+                    } finally {
+                        image.close();
+                    }
+                });
+            } else if (uiTicks >= 18) {
+                mc.setScreenAndShow(null);
+                uiPreview = false;
+            }
             return;
         }
         if (wpIndex >= WAYPOINTS) {

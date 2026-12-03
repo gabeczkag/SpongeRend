@@ -121,6 +121,9 @@ final class Widgets {
         //? if >=1.21.9 {
         @Override
         public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            if (!active) {
+                return;
+            }
             dragging = true;
             updateFrom(event.x());
         }
@@ -139,6 +142,9 @@ final class Widgets {
         //?} else {
         //@Override
         //public void onClick(double mouseX, double mouseY) {
+        //    if (!active) {
+        //        return;
+        //    }
         //    dragging = true;
         //    updateFrom(mouseX);
         //}
@@ -185,18 +191,20 @@ final class Widgets {
             Component valueText = message.apply(value);
             int labelW = font.width(label);
             int valueW = font.width(valueText);
-            gui.text(font, label, getX(), getY() + 2, TEXT);
+            int labelColor = active ? TEXT : 0xFF647080;
+            int valueColor = active ? ACCENT : 0xFF647080;
+            gui.text(font, label, getX(), getY() + 2, labelColor);
             boolean fits = labelW + valueW + 10 <= width;
             int valueY = fits ? getY() + 2 : getY() + 2 + font.lineHeight + 1;
             if (!fits && valueY + font.lineHeight > trackY - 2) {
                 valueY = getY() + 2;
             }
-            gui.text(font, valueText, getX() + width - valueW, valueY, ACCENT);
+            gui.text(font, valueText, getX() + width - valueW, valueY, valueColor);
 
             // Track + progress + knob.
             gui.fill(getX() + pad, trackY, getX() + pad + trackW, trackY + 4, TRACK);
-            gui.fill(getX() + pad, trackY, knobX, trackY + 4, ACCENT);
-            gui.fill(knobX - 2, trackY - 3, knobX + 2, trackY + 7, KNOB);
+            gui.fill(getX() + pad, trackY, knobX, trackY + 4, active ? ACCENT : 0xFF33404D);
+            gui.fill(knobX - 2, trackY - 3, knobX + 2, trackY + 7, active ? KNOB : 0xFF647080);
         }
     }
 
@@ -218,12 +226,18 @@ final class Widgets {
         //? if >=1.21.9 {
         @Override
         public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            if (!active) {
+                return;
+            }
             playButtonClickSound(Minecraft.getInstance().getSoundManager());
             onPress.run();
         }
         //?} else {
         //@Override
         //public void onClick(double mouseX, double mouseY) {
+        //    if (!active) {
+        //        return;
+        //    }
         //    playDownSound(Minecraft.getInstance().getSoundManager());
         //    onPress.run();
         //}
@@ -270,6 +284,9 @@ final class Widgets {
         //? if >=1.21.9 {
         @Override
         public void onClick(MouseButtonEvent event, boolean doubleClick) {
+            if (!active) {
+                return;
+            }
             state = !state;
             playButtonClickSound(Minecraft.getInstance().getSoundManager());
             apply.accept(state);
@@ -277,6 +294,9 @@ final class Widgets {
         //?} else {
         //@Override
         //public void onClick(double mouseX, double mouseY) {
+        //    if (!active) {
+        //        return;
+        //    }
         //    state = !state;
         //    playDownSound(Minecraft.getInstance().getSoundManager());
         //    apply.accept(state);
@@ -298,12 +318,13 @@ final class Widgets {
         private void paint(Draw gui) {
             var font = Minecraft.getInstance().font;
             gui.fill(getX(), getY(), getX() + width, getY() + height, TRACK);
-            gui.text(font, label, getX() + 6, getY() + 6, TEXT);
+            gui.text(font, label, getX() + 6, getY() + 6, active ? TEXT : 0xFF647080);
             Component stateText = Component.literal(state ? "ON" : "OFF");
             int stateWidth = font.width(stateText);
+            int stateColor = !active ? 0xFF647080 : state ? GREEN : RED;
             gui.fill(getX() + width - stateWidth - 10, getY() + 3, getX() + width - 4, getY() + height - 3,
-                    state ? 0x407EE36B : 0x40E36B6B);
-            gui.centered(font, stateText, getX() + width - stateWidth / 2 - 7, getY() + 6, state ? GREEN : RED);
+                    !active ? 0x30404040 : state ? 0x407EE36B : 0x40E36B6B);
+            gui.centered(font, stateText, getX() + width - stateWidth / 2 - 7, getY() + 6, stateColor);
         }
     }
 }

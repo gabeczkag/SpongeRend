@@ -1,5 +1,7 @@
 package dev.spongerend.controller;
 
+import java.util.Arrays;
+
 /**
  * Adaptive FPS controller.
  *
@@ -109,42 +111,28 @@ public final class PerfController {
         if (windowCount == 0) {
             return 0.0;
         }
-        // The HUD asks for this every frame; recompute at most every 20 frames.
-        if (low1FrameStamp != Long.MIN_VALUE && frameCount - low1FrameStamp < 20) {
+        // The HUD asks for this every frame; recompute at most every 5 frames
+        // so the value does not lag behind a sudden FPS drop for seconds.
+        if (low1FrameStamp != Long.MIN_VALUE && frameCount - low1FrameStamp < 5) {
             return cachedLow1Fps;
         }
         low1FrameStamp = frameCount;
         int n = windowCount;
-        int capacity = n / 8 + 1;
-        if (lowScratch.length < capacity) {
-            lowScratch = new double[capacity];
+        if (lowScratch.length < n) {
+            lowScratch = new double[n];
         }
-        double[] worst = lowScratch;
-        int worstLen = 0;
-        for (int i = 0; i < n; i++) {
-            double v = frameTimes[i];
-            // Keep `worst` sorted ascending, capacity n/8+1.
-            if (worstLen < capacity) {
-                int j = worstLen++;
-                while (j > 0 && worst[j - 1] > v) {
-                    worst[j] = worst[j - 1];
-                    j--;
-                }
-                worst[j] = v;
-            } else if (v < worst[worstLen - 1]) {
-                int j = worstLen - 1;
-                while (j > 0 && worst[j - 1] > v) {
-                    worst[j] = worst[j - 1];
-                    j--;
-                }
-                worst[j] = v;
-            }
-        }
+        System.arraycopy(frameTimes, 0, lowScratch, 0, n);
+        Arrays.sort(lowScratch, 0, n);
+
+        // 1% low = the slowest frames (largest frame times), i.e. the tail
+        // at the end of the ascending sort. Keeping the smallest values here
+        // would report a "1% high" and show numbers above the average FPS.
+        int worstCount = Math.max(1, n / 8);
         double sum = 0.0;
-        for (int i = 0; i < worstLen; i++) {
-            sum += worst[i];
+        for (int i = n - worstCount; i < n; i++) {
+            sum += lowScratch[i];
         }
-        double avgMs = sum / worstLen;
+        double avgMs = sum / worstCount;
         cachedLow1Fps = avgMs <= 0.0 ? 0.0 : 1000.0 / avgMs;
         return cachedLow1Fps;
     }

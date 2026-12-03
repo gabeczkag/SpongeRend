@@ -10,6 +10,17 @@
 - **26.2 render-scale fix**: the new frame graph resets a resized main target
   every frame, so LowQuality/render-scale is disabled on 26.2+ (it used to
   reallocate two textures per frame and spam the log). Older nodes keep it.
+- **Resource caps**: RAM in MB, GPU utilization %, and a new GPU-memory cap in
+  MB (`maxVramMb`). AMD is supported through `amdgpu` sysfs (VRAM + GTT on
+  APUs), NVIDIA through `nvidia-smi`; old `maxVramPct` migrates to MB. Two-second
+  hysteresis and 5-second logging stop sample spikes from down-tuning the game.
+- **Settings UI**: three compact cards (Performance / Visuals / World & HUD),
+  short labels, disabled-state styling, mode/status readouts, and sliders that
+  initialise from config instead of showing the 0.5 default (the old GPU/VRAM
+  sliders displayed 63% even when the cap was OFF). "Caps off" resets limits.
+- **HUD naming**: FULL USAGE/FPS MODE → Full power/FPS saver; SKIP xN → Auto
+  relief step N/4–5; dQ/dF/LQ → Queue/light/scale; 1% low now actually reports
+  the slowest frames (it used to keep the fastest ones and could exceed FPS).
 - **Headless render runner**: `mc/scripts/headless-client.sh` + private Xvfb,
   optional in-game screenshots after full load. For correctness, not FPS.
 - 26.3 post-effect compatibility: requested-post-effect list instead of the

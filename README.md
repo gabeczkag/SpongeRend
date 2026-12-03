@@ -108,36 +108,37 @@ cd mc && ../upload-modrinth.sh all        # or: ../upload-modrinth.sh 26.2
 Each manifest entry becomes one Modrinth version with its own game_versions list
 (edit `MANIFEST` in `upload-modrinth.sh` when adding version nodes).
 
-## Resource caps (RAM / GPU / VRAM)
+## Resource caps (RAM / GPU memory)
 
-Przycisk **Resources...** w GUI (O) otwiera limity zasobów:
+Przycisk **Limity zasobów...** w GUI (O) otwiera progi:
 
-- **Max RAM (heap)** — próg % heapu (domyślnie 90%); po przekroczeniu mod wywołuje GC z cooldownem 30 s. Sufit heapu ustawia launcher (`-Xmx`) — tego nie da się zmienić w runtime i HUD pokazuje używanie względem niego.
-- **Max GPU utilization** / **Max VRAM usage** — realne odczyty co 2 s przez `nvidia-smi` (tylko NVIDIA). Przekroczenie progu eskaluje Skip Processor (mniej pikseli = mniej GPU/VRAM), ze zwrotem po spadku. Bez `nvidia-smi` gaże są ukryte i progi nie działają.
+- **Limit RAM (MB)** — twardy próg heapu w MB; po przekroczeniu mod wywołuje GC z cooldownem 30 s. Sufit heapu ustawia launcher (`-Xmx`), więc UI pokazuje `użyte / max MB`.
+- **Limit GPU (%)** — utilization GPU; na NVIDIA czytany z `nvidia-smi`, na AMD z `/sys/class/drm/card*/device/gpu_busy_percent`.
+- **Limit pamięci GPU (MB)** — twardy cap w MB. NVIDIA: `nvidia-smi`; AMD: `mem_info_vram_*`, a na APU także wspólny pool `mem_info_gtt_*` (np. 512 MB carve-out + ~3,6 GB GTT = ~4,1 GB budżetu). Stary `maxVramPct` jest migrowany do MB przy pierwszym otwarciu.
 
-W HUD: wiersze `ram N% (użyte/max MB)` oraz `gpu N% vram N%` (gdy NVIDIA) — czerwone, gdy poza limitem.
+Przekroczenie progu przez 2 s eskaluje drabinkę odciążania (cienie → biome blend → particles → chmury), a log jest ograniczony do jednej linii na 5 s. W HUD: `RAM N% (użyte/max MB)` oraz `GPU N% · memory użyte/total MB` — czerwone, gdy poza limitem. Przycisk **Wyłącz limity** zeruje wszystkie progi.
 
 ## Sterowanie i GUI
 
 | Klawisz | Akcja |
 |---|---|
-| **V** | przełącz tryb (FULL_USAGE / FPS_MODE) |
-| **O** | **GUI ustawień** (natywne suwaki) |
+| **V** | przełącz tryb (Pełna moc / Oszczędzanie FPS) |
+| **O** | **GUI ustawień** (własne widgety) |
 | **G** | **tryb edycji HUD** — przeciągaj widgety myszką |
 
-GUI ustawień (suwaki „do ilu"): target FPS (15–240), max/min rebuildów chunków na tick, skala renderu (25–100%, dolna granica Skip Processor), render distance i simulation distance (natywne suwaki vanilla), przełączniki: Skip Processor, HUD, tryb. Wszystko aplikuje się na żywo i zapisuje do `config/spongerend.json` po zamknięciu.
+GUI ustawień (O) ma trzy karty: **Wydajność** (cel FPS, przebudowy max/min na tick, auto-odciążanie, HUD), **Obraz** (skala renderu 1.20–26.1, niższa rozdzielczość, SpongeMotion, auto shadery) i **Świat i HUD** (zasięg renderowania/symulacji, tryb oszczędny, przeciąganie HUD, limity zasobów). Wszystko aplikuje się na żywo i zapisuje do `config/spongerend.json` po zamknięciu; suwaki startują z aktualnych wartości configu, nie z domyślnych 50%.
 
 Tryb edycji HUD (G): widgety (panel tekstowy i wykres EKG) dostają różowe obrysy — chwytasz lewym przyciskiem i przeciągasz gdzie chcesz; pozycja zapisuje się po puszczeniu (też do configu). Każdy widget niezależnie.
 
-## Skip Processor (FULL USAGE) i render scale
+## Auto-odciążanie (FULL USAGE) i render scale
 
-W FULL USAGE działa **Skip Processor**: gdy CPU jest wąskim gardłem (czas klatki > 115% budżetu przez 3 s próby), mod **pomija** drogie per-frame prace po kolei, z logiem i auto-przywracaniem po 5 s niskiego obciążenia:
+W FULL USAGE działa **auto-odciążanie** (dawniej Skip Processor): gdy CPU jest wąskim gardłem (czas klatki > 115% budżetu przez 3 s próby), mod **pomija** drogie per-frame prace po kolei, z logiem i auto-przywracaniem po 5 s niskiego obciążenia:
 
 1. entity shadows off → 2. biome blend 1 → 3. particles minimal → 4. clouds off → 5. **render scale 50%** (mniej pikseli, blur upscalingu = płynność; na 26.2+ ten krok jest pomijany, bo frame graph wymusza pełny main target — patrz sekcja LowQuality).
 
 Render scale to realna dźwignia FPS działająca jak upscaling na wersjach 1.20.1–26.1: klatka renderowana w połowie rozdzielczości i skalowana w górę. Prawdziwego *frame generation x10* (wykrywanie ruchu i generowanie klatk pośrednich na GPU) w Fabric modzie zrobić się nie da bez własnego pipeline'u shaderów — render scale + stabilny frametime to najbliższy uczciwy odpowiednik. Na 26.2+ działa **SpongeMotion** (soft blend), który oszukuje oko bez zmiany rozdzielczości.
 
-Debug HUD (lewy górny róg, `hud: true` w configu): tryb, `fps` i `low1` (1% low), czas klatki z flagą `CPU-BOUND`, zużycie budżetu chunków `granted/budget per tick`, stan Skip Processor (`SKIP x2 (scale 100%)`), status rdzenia Rust.
+Debug HUD (lewy górny róg, `hud: true` w configu): tryb (`Pełna moc` / `Oszczędzanie FPS`), FPS i `1% low`, czas klatki z etykietą `limit CPU`, chunki/tick, RAM, kolejka/światło, GPU i pamięć GPU (AMD/NVIDIA) oraz stan auto-odciążania (`krok 3/4`).
 
 ## Promo
 

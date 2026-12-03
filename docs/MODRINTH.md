@@ -26,14 +26,17 @@ Two modes:
   frustum culling, zero-allocation JNI bridge. ~4,800 sections/s measured end-to-end
   (0.21 ms/section, ~4,500 quads/section) — 25× headroom over the default budget.
 - **FPS heartbeat** — live per-frame graph in the HUD (green/yellow/red vs target), with
-  1% low, frame ms, CPU-BOUND flag and chunk-budget usage.
-- **Resource caps** — max RAM (MB, GC at threshold), max GPU % and VRAM % (readings via
-  nvidia-smi on NVIDIA). Exceeding a cap escalates Skip Processor automatically.
-- **Frame sim ×X** (1–10) — renders a fraction of real frames and leans on render-scale blur
-  for perceived smoothness. Honest note: this is not GPU frame interpolation.
+  1% low (slowest frames), frame ms, CPU-limit flag and chunk-budget usage.
+- **Resource caps** — RAM in MB, GPU utilization %, and a hard GPU-memory cap in MB.
+  NVIDIA readings come from `nvidia-smi`, AMD from `amdgpu` sysfs (`gpu_busy_percent`,
+  `mem_info_vram_*`, plus the shared GTT pool on APUs). Two seconds over a cap escalates
+  the relief ladder; logs are throttled to one line per 5 s.
+- **SpongeMotion** — optional native post-chain soft-frame blend (one previous raw frame,
+  motion-masked, teleport cutoff). It smooths camera motion; it is not GPU frame generation.
 - **Movable HUD** — press G and drag every widget anywhere; positions persist.
-- **Native settings GUI** — press O: sliders for target FPS, rebuild budgets, render scale,
-  render/simulation distance; toggles for mode, Skip Processor, HUD.
+- **Native settings GUI** — press O: three cards (Performance / Visuals / World & HUD),
+  short labels, sliders initialised from the current config, disabled rows on versions
+  where a feature is unavailable.
 - Visibility watchdog: chunks that end up without a mesh (mode switches, world generation)
   are re-queued individually through vanilla's own update path — never a global re-render.
 
@@ -50,7 +53,8 @@ Two modes:
 - Minecraft **26.2**, Fabric Loader ≥ 0.20.1, Fabric API, Java 25.
 - Server-safe: on dedicated servers it loads and does nothing.
 - Without a bundled native library for your platform the mod degrades gracefully
-  (HUD shows `rust core: off`); GPU/VRAM gauges need `nvidia-smi` (NVIDIA).
+  (HUD shows `rust core: off`); GPU/GPU-memory gauges use `nvidia-smi` (NVIDIA) or
+  `amdgpu` sysfs (AMD).
 
 ### Building from source
 

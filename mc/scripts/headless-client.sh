@@ -8,7 +8,9 @@
 # Env:
 #   HEADLESS_SECONDS=240     hard timeout
 #   HEADLESS_DISTANCE=4      benchmark render distance
-#   HEADLESS_SHOTS=1         capture screenshots every 10 s (0 = off)
+#   HEADLESS_SHOTS=1         capture Xvfb screenshots every 10 s (0 = off)
+#   HEADLESS_GAME_SHOTS=1    capture an in-game PNG after full load
+#   HEADLESS_UI=1            open the settings + resource screens and capture them
 #   XVFB_BIN=/path/to/Xvfb   override the Xvfb binary
 #
 # First run: scripts/install-xvfb-local.sh (no root needed on Ubuntu).
@@ -21,6 +23,7 @@ SECONDS_LIMIT="${HEADLESS_SECONDS:-240}"
 BENCH_DISTANCE="${HEADLESS_DISTANCE:-4}"
 SHOTS="${HEADLESS_SHOTS:-1}"
 GAME_SHOTS="${HEADLESS_GAME_SHOTS:-0}"
+UI_PREVIEW="${HEADLESS_UI:-0}"
 
 if [ "$VERSION" = "--help" ] || [ "$VERSION" = "-h" ]; then
     sed -n '2,20p' "$0"
@@ -93,6 +96,9 @@ echo "headless: $VERSION / $LABEL on :$DISPLAY_NUM (log: $OUT/run.log)"
 SHOT_ARG=()
 if [ "$GAME_SHOTS" = "1" ]; then
     SHOT_ARG=(-PbenchShots=true)
+fi
+if [ "$UI_PREVIEW" = "1" ]; then
+    SHOT_ARG+=(-PbenchUi=true)
 fi
 
 set +e

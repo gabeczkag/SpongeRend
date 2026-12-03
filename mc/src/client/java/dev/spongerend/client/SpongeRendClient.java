@@ -45,6 +45,8 @@ public class SpongeRendClient implements ClientModInitializer {
     private static KeyMapping hudEditKey;
     private static KeyMapping shadesKey;
     private static long lastRamGcAt;
+    private static long capOverSince;
+    private static long lastCapLogAt;
     private static final AdaptiveDistance ADAPTIVE_DISTANCE = new AdaptiveDistance();
     private static int userRenderDistance = -1;
     private static boolean adaptiveDistanceActive;
@@ -55,20 +57,40 @@ public class SpongeRendClient implements ClientModInitializer {
 
     /** Enforces the resource caps; returns true when GPU/VRAM is over cap. */
     private static boolean checkResourceCaps(Minecraft mc) {
-        boolean over = false;
-
-        if (CONFIG.maxGpuPct > 0 && ResourceMonitor.isNvidiaAvailable()
+        boolean overNow = false;
+        if (CONFIG.maxGpuPct > 0 && ResourceMonitor.isGpuAvailable()
+                && ResourceMonitor.isGpuUtilAvailable()
                 && ResourceMonitor.gpuUtilPct() > CONFIG.maxGpuPct) {
-            over = true;
-            SpongeRend.LOGGER.info("resource cap: GPU {}% > {}%", ResourceMonitor.gpuUtilPct(), CONFIG.maxGpuPct);
+            overNow = true;
         }
-        if (CONFIG.maxVramPct > 0 && ResourceMonitor.isNvidiaAvailable()
+        if (CONFIG.maxVramMb > 0 && ResourceMonitor.isGpuAvailable()
+                && ResourceMonitor.vramUsedMb() > CONFIG.maxVramMb) {
+            overNow = true;
+        }
+        if (CONFIG.maxVramPct > 0 && ResourceMonitor.isGpuAvailable()
                 && ResourceMonitor.vramUsedPct() > CONFIG.maxVramPct) {
-            over = true;
-            SpongeRend.LOGGER.info("resource cap: VRAM {}% > {}%", ResourceMonitor.vramUsedPct(), CONFIG.maxVramPct);
+            overNow = true;
         }
+
+        // Two seconds over the cap before escalating, so a single spike in a
+        // sysfs/nvidia-smi sample does not down-tune the game; log at most
+        // every 5 s instead of once per tick.
+        long now = System.currentTimeMillis();
+        if (overNow) {
+            if (capOverSince == 0) {
+                capOverSince = now;
+            }
+            if (now - capOverSince >= 2000 && now - lastCapLogAt > 5000) {
+                lastCapLogAt = now;
+                SpongeRend.LOGGER.info("resource cap: GPU {}% / memory {}/{} MB (caps {}% / {} MB)",
+                        ResourceMonitor.gpuUtilPct(), ResourceMonitor.vramUsedMb(),
+                        ResourceMonitor.vramTotalMb(), CONFIG.maxGpuPct, CONFIG.maxVramMb);
+            }
+        } else {
+            capOverSince = 0;
+        }
+
         if (CONFIG.maxRamMb > 0 && ResourceMonitor.ramUsedMb() > CONFIG.maxRamMb) {
-            long now = System.currentTimeMillis();
             if (now - lastRamGcAt > 30_000) {
                 lastRamGcAt = now;
                 SpongeRend.LOGGER.warn("resource cap: RAM {} MB > {} MB -> requesting GC",
@@ -76,7 +98,7 @@ public class SpongeRendClient implements ClientModInitializer {
                 System.gc();
             }
         }
-        return over;
+        return overNow && capOverSince != 0 && now - capOverSince >= 2000;
     }
 
     @Override
@@ -338,10 +360,9 @@ public class SpongeRendClient implements ClientModInitializer {
     private static void showMode(PerfController.Mode mode) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player != null) {
-            String text = switch (mode) {
-                case FULL_USAGE -> "SpongeRend: FULL USAGE (max rebuild throughput)";
-                case FPS_MODE -> "SpongeRend: FPS MODE (target " + CONFIG.targetFps + " fps)";
-            };
+            String text = Component.translatable(mode == PerfController.Mode.FULL_USAGE
+                    ? "hud.spongerend.toast.full"
+                    : "hud.spongerend.toast.saver", CONFIG.targetFps).getString();
             //? if >=26.1 {
             mc.player.sendOverlayMessage(Component.literal(text));
             //?} else {

@@ -15,8 +15,8 @@ import dev.spongerend.config.Config;
  */
 public final class HudLayout {
     public enum Widget {
-        PANEL(150, 108),
-        GRAPH(150, 46);
+        PANEL(190, 112),
+        GRAPH(190, 50);
 
         public final int width;
         public final int height;

@@ -98,8 +98,10 @@ public final class Config {
     public int maxRamMb = 0;
     /** GPU utilization percent above which Skip Processor escalates. */
     public int maxGpuPct = 0;
-    /** VRAM used percent above which Skip Processor escalates. */
+    /** VRAM/GPU memory used percent above which Skip Processor escalates. */
     public int maxVramPct = 0;
+    /** GPU memory cap in MB (0 = off); works on NVIDIA and AMD. */
+    public int maxVramMb = 0;
     /**
      * Legacy frame-sim multiplier. Kept for config compatibility; the
      * automatic framerate cap was removed because it produced a hard 30 fps
@@ -112,7 +114,7 @@ public final class Config {
     public int panelX = 4;
     public int panelY = 4;
     public int graphX = 4;
-    public int graphY = 78;
+    public int graphY = 126;
 
     /** Live-only: HUD edit mode (drag widgets with the mouse). Never persisted. */
     public transient boolean hudEditMode;

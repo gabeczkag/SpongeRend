@@ -2,6 +2,7 @@ package dev.spongerend.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+import net.minecraft.network.chat.Component;
 //? if >=26.1 {
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -87,49 +88,64 @@ public final class HudOverlay {
         //int py = HudLayout.y(HudLayout.Widget.PANEL);
         //?}
         int accent = mode == PerfController.Mode.FULL_USAGE ? 0xFF7EE36B : 0xFF6BC1E3;
+        boolean relief = SpongeRendClient.SKIPPER.isActive();
         String state;
-        if (SpongeRendClient.SKIPPER.isActive()) {
-            state = String.format("SKIP x%d (scale %d%%)", SpongeRendClient.SKIPPER.level(), (int) (scale * 100));
+        if (relief) {
+            int reliefMax = RenderScaleManager.supported() ? 5 : 4;
+            int reliefLevel = Math.min(SpongeRendClient.SKIPPER.level(), reliefMax);
+            state = tr("hud.spongerend.relief", reliefLevel, reliefMax);
         } else if (mode == PerfController.Mode.FULL_USAGE) {
-            state = "max throughput";
+            state = tr("hud.spongerend.maxPerf");
         } else {
-            state = "target " + SpongeRendClient.CONFIG.targetFps + " fps";
-        }
-        if (SpongeRendClient.CONFIG.adaptiveRenderDistance && mode == PerfController.Mode.FPS_MODE) {
-            state += "  rd " + mc.options.renderDistance().get();
+            state = tr("hud.spongerend.target", SpongeRendClient.CONFIG.targetFps);
+            if (SpongeRendClient.CONFIG.adaptiveRenderDistance) {
+                state += " · " + tr("hud.spongerend.range", mc.options.renderDistance().get());
+            }
         }
         if (RenderScaleManager.lowQualityActive()) {
-            state += "  LQ " + Math.round(RenderScaleManager.effectiveScale() * 100) + "%";
+            state += " · " + tr("hud.spongerend.scale", Math.round(RenderScaleManager.effectiveScale() * 100));
         }
 
         boolean ramOver = SpongeRendClient.CONFIG.maxRamMb > 0
                 && ResourceMonitor.ramUsedMb() > SpongeRendClient.CONFIG.maxRamMb;
         boolean gpuOver = SpongeRendClient.CONFIG.maxGpuPct > 0
+                && ResourceMonitor.isGpuUtilAvailable()
                 && ResourceMonitor.gpuUtilPct() > SpongeRendClient.CONFIG.maxGpuPct;
-        boolean vramOver = SpongeRendClient.CONFIG.maxVramPct > 0
-                && ResourceMonitor.vramUsedPct() > SpongeRendClient.CONFIG.maxVramPct;
-        boolean nvidia = ResourceMonitor.isNvidiaAvailable();
+        boolean vramOver = (SpongeRendClient.CONFIG.maxVramMb > 0
+                && ResourceMonitor.vramUsedMb() > SpongeRendClient.CONFIG.maxVramMb)
+                || (SpongeRendClient.CONFIG.maxVramPct > 0
+                && ResourceMonitor.vramUsedPct() > SpongeRendClient.CONFIG.maxVramPct);
+        boolean gpu = ResourceMonitor.isGpuAvailable();
 
+        int panelW = HudLayout.Widget.PANEL.width;
+        int panelH = HudLayout.Widget.PANEL.height;
         texts.beginFrame();
-        gui.fill(px, py, px + HudLayout.Widget.PANEL.width, py + HudLayout.Widget.PANEL.height, 0x900A0E14);
-        drawText(gui, font, "SpongeRend", px + 4, py + 4, 0xFFFFFFFF);
-        drawText(gui, font, modeText(mode), px + 4, py + 15, accent);
-        drawText(gui, font, state, px + 4, py + 26, SpongeRendClient.SKIPPER.isActive() ? 0xFFE3C46B : 0xFF8FA3B8);
-        drawText(gui, font, String.format("fps %d  low1 %d", Math.round(fps), Math.round(low1)), px + 4, py + 37,
-                cpuBound ? 0xFFE36B6B : 0xFFC9D4E4);
-        drawText(gui, font, String.format("frame %.1f ms %s", frameMs, cpuBound ? "CPU-BOUND" : ""), px + 4, py + 48,
-                cpuBound ? 0xFFE3C46B : 0xFFC9D4E4);
-        drawText(gui, font, String.format("chunks %d/%d per tick", granted, budget), px + 4, py + 59, 0xFFC9D4E4);
-        drawText(gui, font, String.format("ram %d%% (%d/%d MB)", ResourceMonitor.ramUsedPct(),
-                ResourceMonitor.ramUsedMb(), ResourceMonitor.ramMaxMb()), px + 4, py + 70,
+        gui.fill(px, py, px + panelW, py + panelH, 0x900A0E14);
+        gui.fill(px, py, px + 2, py + panelH, accent);
+        drawText(gui, font, "SpongeRend", px + 6, py + 4, 0xFFFFFFFF);
+        drawText(gui, font, modeText(mode), px + 6, py + 15, accent);
+        drawText(gui, font, state, px + 6, py + 26, relief ? 0xFFE3C46B : 0xFF8FA3B8);
+
+        String fpsText = tr("hud.spongerend.fps", Math.round(fps));
+        drawText(gui, font, fpsText, px + 6, py + 37, 0xFFFFFFFF);
+        String lowText = tr("hud.spongerend.low1", Math.round(low1));
+        drawText(gui, font, lowText, px + panelW - font.width(lowText) - 6, py + 37, 0xFF8FA3B8);
+
+        String frameText = tr("hud.spongerend.frame", String.format("%.1f", frameMs));
+        if (cpuBound) {
+            frameText += " · " + tr("hud.spongerend.cpu");
+        }
+        drawText(gui, font, frameText, px + 6, py + 48, cpuBound ? 0xFFE3C46B : 0xFFC9D4E4);
+        drawText(gui, font, tr("hud.spongerend.chunks", granted, budget), px + 6, py + 59, 0xFFC9D4E4);
+        drawText(gui, font, tr("hud.spongerend.ram", ResourceMonitor.ramUsedPct(),
+                ResourceMonitor.ramUsedMb(), ResourceMonitor.ramMaxMb()), px + 6, py + 70,
                 ramOver ? 0xFFE36B6B : 0xFF8FA3B8);
-        drawText(gui, font, String.format("dQ %d  dF %d  LQ %d",
-                DeltaStats.deltaQueue, DeltaStats.deltaFlushed, DeltaStats.lightQueue), px + 4, py + 81,
-                0xFF8FA3B8);
-        if (nvidia) {
-            drawText(gui, font, String.format("gpu %d%%  vram %d%% (%d/%d MB)",
-                    ResourceMonitor.gpuUtilPct(), ResourceMonitor.vramUsedPct(),
-                    ResourceMonitor.vramUsedMb(), ResourceMonitor.vramTotalMb()), px + 4, py + 92,
+        drawText(gui, font, tr("hud.spongerend.queue",
+                DeltaStats.deltaQueue, DeltaStats.lightQueue), px + 6, py + 81, 0xFF8FA3B8);
+        if (gpu) {
+            drawText(gui, font, tr("hud.spongerend.gpu",
+                    ResourceMonitor.gpuUtilPct(), ResourceMonitor.vramUsedMb(),
+                    ResourceMonitor.vramTotalMb()), px + 6, py + 92,
                     gpuOver || vramOver ? 0xFFE36B6B : 0xFF8FA3B8);
         }
 
@@ -142,7 +158,7 @@ public final class HudOverlay {
         //int gy = HudLayout.y(HudLayout.Widget.GRAPH);
         //?}
         int graphTop = gy + 4;
-        int graphH = 26;
+        int graphH = 30;
         int graphBottom = graphTop + graphH;
 
         gui.fill(gx, gy, gx + HudLayout.Widget.GRAPH.width, gy + HudLayout.Widget.GRAPH.height, 0x900A0E14);
@@ -167,8 +183,10 @@ public final class HudOverlay {
             //gui.vLine(gx + 4 + i * barW, graphBottom - h, graphBottom, color);
             //?}
         }
-        drawText(gui, font, String.format("%d fps", Math.round(fps)), gx + 10 + sampleCount * barW, graphTop, 0xFFC9D4E4);
-        drawText(gui, font, "target " + (int) target, gx + 10 + sampleCount * barW, graphTop + 11, 0xFF6BC1E3);
+        drawText(gui, font, tr("hud.spongerend.fps", Math.round(fps)),
+                gx + 10 + sampleCount * barW, graphTop, 0xFFC9D4E4);
+        drawText(gui, font, tr("hud.spongerend.graphTarget", (int) target),
+                gx + 10 + sampleCount * barW, graphTop + 11, 0xFF6BC1E3);
 
         // --- edit mode overlays -------------------------------------------
         if (HudLayout.isEditMode()) {
@@ -180,7 +198,7 @@ public final class HudOverlay {
             gui.fill(gx + HudLayout.Widget.GRAPH.width - 1, gy, gx + HudLayout.Widget.GRAPH.width, gy + HudLayout.Widget.GRAPH.height, editColor);
             gui.fill(gx, gy, gx + HudLayout.Widget.GRAPH.width, gy + 1, editColor);
             gui.fill(gx, gy + HudLayout.Widget.GRAPH.height - 1, gx + HudLayout.Widget.GRAPH.width, gy + HudLayout.Widget.GRAPH.height, editColor);
-            drawText(gui, font, "EDIT MODE (G): drag widgets", px + 4, py + HudLayout.Widget.PANEL.height + 2, editColor);
+            drawText(gui, font, tr("hud.spongerend.edit"), px + 6, py + panelH + 2, editColor);
         }
     }
 
@@ -216,9 +234,12 @@ public final class HudOverlay {
     //?}
 
     private static String modeText(PerfController.Mode mode) {
-        return switch (mode) {
-            case FULL_USAGE -> "FULL USAGE";
-            case FPS_MODE -> "FPS MODE";
-        };
+        return tr(mode == PerfController.Mode.FULL_USAGE
+                ? "hud.spongerend.mode.full"
+                : "hud.spongerend.mode.saver");
+    }
+
+    private static String tr(String key, Object... args) {
+        return Component.translatable(key, args).getString();
     }
 }
