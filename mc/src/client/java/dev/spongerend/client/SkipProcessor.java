@@ -141,6 +141,11 @@ final class SkipProcessor {
                 SpongeRend.LOGGER.warn("skip processor: still CPU-bound {} -> clouds OFF", frame);
             }
             case 5 -> {
+                if (!RenderScaleManager.supported()) {
+                    SpongeRend.LOGGER.warn("skip processor: still CPU-bound {} -> render scaling unsupported on this version, keeping full resolution",
+                            frame);
+                    break;
+                }
                 double topScale = SpongeRendClient.CONFIG.topRenderScale();
                 RenderScaleManager.setSkipScale(topScale);
                 SpongeRend.LOGGER.warn("skip processor: still CPU-bound {} -> render scale {}% (upscale blur for smoothness)",

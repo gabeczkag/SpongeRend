@@ -1,0 +1,64 @@
+{
+  "targets": {
+    "previous": { "persistent": true, "clearColor": 0 },
+    "oldprevious": {},
+    "blended": {}
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "inputs": [
+        { "sampler_name": "In", "target": "previous" }
+      ],
+      "output": "oldprevious",
+      "uniforms": {
+        "BlitConfig": [
+          { "name": "ColorModulate", "type": "vec4", "value": [1.0, 1.0, 1.0, 1.0] }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "spongerend:post/spongecopy",
+      "inputs": [
+        { "sampler_name": "In", "target": "minecraft:main" },
+        { "sampler_name": "Guard", "target": "oldprevious" }
+      ],
+      "output": "previous",
+      "uniforms": {
+        "CopyConfig": [
+          { "name": "GuardWeight", "type": "float", "value": 0.0 }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "spongerend:post/spongemotion",
+      "inputs": [
+        { "sampler_name": "Current", "target": "minecraft:main" },
+        { "sampler_name": "Previous", "target": "oldprevious" }
+      ],
+      "output": "blended",
+      "uniforms": {
+        "BlendConfig": [
+          { "name": "Alpha", "type": "float", "value": 0.28 }
+        ]
+      }
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "spongerend:post/spongecopy",
+      "inputs": [
+        { "sampler_name": "In", "target": "blended" },
+        { "sampler_name": "Guard", "target": "previous" }
+      ],
+      "output": "minecraft:main",
+      "uniforms": {
+        "CopyConfig": [
+          { "name": "GuardWeight", "type": "float", "value": 0.0 }
+        ]
+      }
+    }
+  ]
+}

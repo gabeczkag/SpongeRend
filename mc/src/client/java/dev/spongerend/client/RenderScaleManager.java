@@ -10,39 +10,75 @@ import dev.spongerend.SpongeRend;
  * it further. The final blit uses Minecraft's linear filter, so the missing
  * pixels are reconstructed from the four surrounding samples — no DLSS/FSR
  * shader, just a cheap neighbor upscale.
+ *
+ * <p>26.2 rewrote the frame graph: {@code GameRenderer.render} enforces a
+ * window-sized main target on every frame, so resizing it from a tick handler
+ * is undone immediately and only causes two texture reallocations per frame.
+ * Until the world is rendered into a separate low-res target and blitted up,
+ * scaling is disabled on 26.2+ to avoid making performance worse.</p>
  */
 public final class RenderScaleManager {
     private static double lowQualityScale = 1.0;
     private static double skipScale = 1.0;
+    private static boolean warnedUnsupported;
 
     private RenderScaleManager() {
     }
 
+    public static boolean supported() {
+        //? if >=26.2 {
+        return false;
+        //?} else {
+        //return true;
+        //?}
+    }
+
     public static void setLowQuality(boolean enabled, int percent) {
         int pct = Math.max(25, Math.min(100, percent));
-        lowQualityScale = enabled ? pct / 100.0 : 1.0;
+        double next = enabled ? pct / 100.0 : 1.0;
+        if (Math.abs(next - lowQualityScale) < 1.0e-6) {
+            return;
+        }
+        lowQualityScale = next;
+        warnUnsupported();
         apply(Minecraft.getInstance());
     }
 
     public static void setSkipScale(double scale) {
-        skipScale = Math.max(0.25, Math.min(1.0, scale));
+        double next = Math.max(0.25, Math.min(1.0, scale));
+        if (Math.abs(next - skipScale) < 1.0e-6) {
+            return;
+        }
+        skipScale = next;
+        warnUnsupported();
         apply(Minecraft.getInstance());
     }
 
     public static void tick(Minecraft mc) {
-        apply(mc);
+        if (supported()) {
+            apply(mc);
+        }
     }
 
     public static double effectiveScale() {
-        return Math.min(lowQualityScale, skipScale);
+        return supported() ? Math.min(lowQualityScale, skipScale) : 1.0;
     }
 
     public static boolean lowQualityActive() {
-        return lowQualityScale < 0.999;
+        return supported() && lowQualityScale < 0.999;
+    }
+
+    private static void warnUnsupported() {
+        if (!supported() && !warnedUnsupported && (lowQualityScale < 0.999 || skipScale < 0.999)) {
+            warnedUnsupported = true;
+            SpongeRend.LOGGER.warn("render scaling is disabled on this Minecraft version: "
+                    + "the 26.2 frame graph forces a window-sized main target, so resizing it "
+                    + "only reallocates textures every frame");
+        }
     }
 
     private static void apply(Minecraft mc) {
-        if (mc == null || mc.level == null) {
+        if (!supported() || mc == null || mc.level == null) {
             return; // never resize the title screen/menu
         }
         //? if >=26.2 {

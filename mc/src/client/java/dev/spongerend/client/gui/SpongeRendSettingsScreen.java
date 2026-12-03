@@ -107,6 +107,9 @@ public class SpongeRendSettingsScreen extends Screen {
                     RenderScaleManager.setLowQuality(config.lowQuality, pct);
                 },
                 unit -> Component.literal(lerp(unit, 25, 100) + "%")));
+        addRenderableWidget(new Widgets.Toggle(COLUMN_X, y(row + 4), W,
+                Component.translatable("gui.spongerend.spongeMotion"), config.temporalBlend,
+                v -> config.temporalBlend = v));
 
         addRenderableWidget(new Widgets.Button(COLUMN2_X, y(row + 3), W,
                 Component.translatable("gui.spongerend.resources"),

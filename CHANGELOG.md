@@ -2,9 +2,21 @@
 
 ## [Unreleased] — profiler + hot-path pass
 
-- **LowQuality mode**: forced internal render scale (default 67% ≈ 720p on
-  1080p), bilinear neighbor upscale to the window; Skip Processor can only
-  lower it. Toggle/slider in settings, HUD `LQ %`.
+- **SpongeMotion**: native post-chain soft-frame blend (previous raw frame +
+  light blur, motion-masked, teleport cutoff). Toggle in **O** / `temporalBlend`.
+  Not frame generation; it smooths motion instead of raising FPS.
+- **ShaderGuard**: with Iris shaders below `shaderMinFps`, trades render
+  distance first, then LowQuality; restores with headroom.
+- **26.2 render-scale fix**: the new frame graph resets a resized main target
+  every frame, so LowQuality/render-scale is disabled on 26.2+ (it used to
+  reallocate two textures per frame and spam the log). Older nodes keep it.
+- **Headless render runner**: `mc/scripts/headless-client.sh` + private Xvfb,
+  optional in-game screenshots after full load. For correctness, not FPS.
+- 26.3 post-effect compatibility: requested-post-effect list instead of the
+  26.2 single post-effect slot.
+- **LowQuality mode** (1.20.1–26.1): forced internal render scale (default 67%
+  ≈ 720p on 1080p), bilinear neighbor upscale to the window; Skip Processor can
+  only lower it. Toggle/slider in settings, HUD `LQ %`.
 
 
 - Bundled **Greedy Meshing Mod 0.6.3** (MIT, Sierra) for 1.21–26.3 as a nested

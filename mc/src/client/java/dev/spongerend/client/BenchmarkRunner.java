@@ -1,6 +1,7 @@
 //? if >=26.2 <26.3 {
 package dev.spongerend.client;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +14,7 @@ import com.google.gson.GsonBuilder;
 
 import dev.spongerend.SpongeRend;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.server.MinecraftServer;
 
 /**
@@ -54,6 +56,7 @@ final class BenchmarkRunner {
     private int stageTicks;
     private int firstChunkTicks;
     private int fullLoadTicks;
+    private boolean shotDone;
     private final List<Double> fpsLoaded = new ArrayList<>();
     private final List<long[]> results = new ArrayList<>();
     private Path outDir;
@@ -148,6 +151,7 @@ final class BenchmarkRunner {
             stableTicks = 0;
             firstChunkTicks = -1;
             fullLoadTicks = -1;
+            shotDone = false;
             fpsLoaded.clear();
             SpongeRend.LOGGER.info("benchmark[{}]: waypoint {}/{} at ({}, {})", label, wpIndex + 1, WAYPOINTS, wp[0], wp[1]);
             return;
@@ -180,6 +184,20 @@ final class BenchmarkRunner {
                 stageTicks = 0;
                 SpongeRend.LOGGER.info("benchmark[{}]: full load after {} ticks ({} ms), missing={}",
                         label, fullLoadTicks, fullLoadTicks * 50, missingSections(mc));
+                if (!shotDone && Boolean.getBoolean("spongerend.benchmark.screenshot")) {
+                    shotDone = true;
+                    File file = outDir.resolve(label + "-wp" + (wpIndex + 1) + ".png").toFile();
+                    Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+                        try {
+                            image.writeToFile(file);
+                            SpongeRend.LOGGER.info("benchmark[{}]: screenshot {}", label, file);
+                        } catch (IOException e) {
+                            SpongeRend.LOGGER.warn("benchmark[{}]: screenshot failed: {}", label, e.toString());
+                        } finally {
+                            image.close();
+                        }
+                    });
+                }
             }
         } else {
             fpsLoaded.add(SpongeRendClient.CONTROLLER.currentFps());

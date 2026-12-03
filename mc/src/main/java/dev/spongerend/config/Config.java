@@ -80,6 +80,9 @@ public final class Config {
     /** Internal resolution percentage used by LowQuality. */
     public int lowQualityScalePct = 67;
 
+    /** Native temporal frame blend (SpongeMotion x2-ish); slight ghosting. */
+    public boolean temporalBlend = false;
+
     // ShaderGuard (FULL_USAGE + Iris): trade view distance/resolution for FPS.
     public boolean shaderGuard = true;
     public int shaderMinFps = 30;

@@ -43,6 +43,25 @@ neighbor upscale, not DLSS/FSR. Toggle/slider in **O** settings; config
 `lowQuality` / `lowQualityScalePct`. Skip Processor can only lower the scale
 further, never raise it above LowQuality.
 
+**26.2+ caveat:** the new frame graph forces a window-sized main render target
+on every frame. Resizing it from a tick handler is undone immediately and
+caused two texture reallocations per frame, so LowQuality/render-scale is
+disabled on 26.2 until the world is rendered into a separate low-res target.
+Older nodes (1.20.1–26.1) still use it. This also removed the per-frame
+`render scale:` log spam and the hidden reallocation cost.
+
+## SpongeMotion (soft motion frames)
+
+Native post-chain in SpongeRend, no shaderpack edit: it keeps the previous raw
+world frame and blends a lightly blurred copy into the current one where the
+image actually changed. Static scenes stay sharp; camera motion gets a softer
+"in-between" look. It is a temporal blend, not real MEMC/frame generation: it
+does not raise FPS and can ghost on fast pans or teleports. Toggle in **O**
+settings (`SpongeMotion`) or `temporalBlend` in config. Alpha is intentionally
+low (0.28) and the shader has a high-difference cutoff so teleports do not
+leave a full-screen double image. It runs after Iris's final pass, so Sodium +
+Iris + shaders keep working.
+
 ## Bundled Greedy Meshing (1.21–26.3)
 
 SpongeRend builds for 1.21–26.3 bundle **Greedy Meshing Mod 0.6.3** (MIT,
@@ -114,9 +133,9 @@ Tryb edycji HUD (G): widgety (panel tekstowy i wykres EKG) dostają różowe obr
 
 W FULL USAGE działa **Skip Processor**: gdy CPU jest wąskim gardłem (czas klatki > 115% budżetu przez 3 s próby), mod **pomija** drogie per-frame prace po kolei, z logiem i auto-przywracaniem po 5 s niskiego obciążenia:
 
-1. entity shadows off → 2. biome blend 1 → 3. particles minimal → 4. clouds off → 5. **render scale 50%** (mniej pikseli, blur upscalingu = płynność).
+1. entity shadows off → 2. biome blend 1 → 3. particles minimal → 4. clouds off → 5. **render scale 50%** (mniej pikseli, blur upscalingu = płynność; na 26.2+ ten krok jest pomijany, bo frame graph wymusza pełny main target — patrz sekcja LowQuality).
 
-Render scale to realna dźwignia FPS działająca jak upscaling: klatka renderowana w połowie rozdzielczości i skalowana w górę. Prawdziwego *frame generation x10* (wykrywanie ruchu i generowanie klatk pośrednich na GPU) w Fabric modzie zrobić się nie da bez własnego pipeline'u shaderów — render scale + stabilny frametime to najbliższy uczciwy odpowiednik.
+Render scale to realna dźwignia FPS działająca jak upscaling na wersjach 1.20.1–26.1: klatka renderowana w połowie rozdzielczości i skalowana w górę. Prawdziwego *frame generation x10* (wykrywanie ruchu i generowanie klatk pośrednich na GPU) w Fabric modzie zrobić się nie da bez własnego pipeline'u shaderów — render scale + stabilny frametime to najbliższy uczciwy odpowiednik. Na 26.2+ działa **SpongeMotion** (soft blend), który oszukuje oko bez zmiany rozdzielczości.
 
 Debug HUD (lewy górny róg, `hud: true` w configu): tryb, `fps` i `low1` (1% low), czas klatki z flagą `CPU-BOUND`, zużycie budżetu chunków `granted/budget per tick`, stan Skip Processor (`SKIP x2 (scale 100%)`), status rdzenia Rust.
 
@@ -165,6 +184,25 @@ Measured (linux-x86_64, Ryzen desktop, deterministic input, 4000/200 sections):
 | Controller sim (60 s, real mesh costs) | — | converges to 61–62 fps @ target 60 | |
 
 Optimizations applied in the loop: single reusable mask buffer + empty-slice skip + empty-section fast path (Rust), zero-alloc JNI with critical regions and thread-local scratch reuse, and the adaptive controller driving the budget with the real measured costs. The meshing budget (480 sections/s) has ~25× headroom on this machine.
+
+### Headless render (no window)
+
+Do testów renderu, post-effectów i zrzutów bez pokazywania okna na pulpicie:
+
+```bash
+cd mc
+scripts/install-xvfb-local.sh                 # jednorazowo, bez roota (Ubuntu/Debian)
+scripts/headless-client.sh 26.2 motion_test   # benchmark + zrzuty co 10 s
+HEADLESS_GAME_SHOTS=1 HEADLESS_SHOTS=0 \
+  scripts/headless-client.sh 26.2 motion_test # zrzut z gry po pełnym wczytaniu
+```
+
+Skrypt uruchamia prywatny **Xvfb** + Mesa llvmpipe, więc renderuje prawdziwe
+klatki, ale nie pokazuje okna. Zrzuty i log trafiają do
+`mc/versions/<wersja>/run/headless/<label>-<czas>/`; zrzuty z gry (po pełnym
+wczytaniu, z HUD-em) do `mc/versions/<wersja>/run/spongerend-bench/`.
+To narzędzie do testów poprawności, **nie do pomiaru FPS** — llvmpipe jest
+software'owym rendererem. Wydajność mierz na sprzęcie z oknem.
 
 ## Visibility watchdog (render re-run)
 

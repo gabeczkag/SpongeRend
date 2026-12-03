@@ -24,6 +24,9 @@ crash-reports/
 mc/versions/*/build/
 mc/versions/*/run/
 
+# Private Xvfb used by mc/scripts/headless-client.sh
+mc/scripts/.tools/
+
 # OS junk
 .DS_Store
 Thumbs.db
