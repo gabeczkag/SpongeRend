@@ -205,6 +205,27 @@ wczytaniu, z HUD-em) do `mc/versions/<wersja>/run/spongerend-bench/`.
 To narzędzie do testów poprawności, **nie do pomiaru FPS** — llvmpipe jest
 software'owym rendererem. Wydajność mierz na sprzęcie z oknem.
 
+## Pregen (Horizon-style)
+
+`/spongerend pregen <radius>` generuje, oświetla i zapisuje chunk w kwadracie
+wokół gracza, zanim tam dojdziesz; później świat wczytuje się z dysku zamiast
+generować. To port pomysłu z Horizon `crates/horizon-client/src/pregen.rs`
+(strips/bands, ograniczona pamięć, postęp), ale worldgen zostaje vanilla —
+Rustowy generator Horizon nie da się wpiąć do Fabric bez zastąpienia całego
+serwera i modów worldgen.
+
+```text
+/spongerend pregen 512          # kwadrat, promień 512 bloków (~1k chunków)
+/spongerend pregen 512 circle   # koło
+/spongerend pregen status       # postęp, chunks/s, ETA
+/spongerend pregen pause        # / resume, / cancel
+```
+
+Wymaga cheatów w singleplayer albo uprawnień operatora (poziom 2). Na testowym
+laptopie 1089 chunków zajęło ~73 s (~15 chunków/s). Pregen nie skraca pierwszego
+wejścia do świata (tam nadal dominują advancements i kompilacja shaderów), ale
+usuwa pop-in podczas eksploracji i teleportów.
+
 ## Visibility watchdog (render re-run)
 
 Every 2 s the mod verifies the render state and logs everything:

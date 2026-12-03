@@ -135,6 +135,7 @@ loom {
 				vmArg "-Dspongerend.benchmark.renderDistance=${project.findProperty('benchDistance') ?: '8'}"
 				vmArg "-Dspongerend.benchmark.screenshot=${project.findProperty('benchShots') ?: 'false'}"
 				vmArg "-Dspongerend.benchmark.ui=${project.findProperty('benchUi') ?: 'false'}"
+				vmArg "-Dspongerend.pregen.test=${project.findProperty('pregenTest') ?: ''}"
 			}
 		}
 	}

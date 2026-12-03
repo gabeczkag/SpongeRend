@@ -60,6 +60,7 @@ final class BenchmarkRunner {
     private int fullLoadTicks;
     private boolean shotDone;
     private boolean uiPreview;
+    private boolean pregenStarted;
     private boolean uiOpened;
     private int uiTicks;
     private final List<Double> fpsLoaded = new ArrayList<>();
@@ -136,6 +137,13 @@ final class BenchmarkRunner {
                 SpongeRend.LOGGER.info("benchmark[{}]: forced render scale {} ({}x{})", label, forcedScale, w, h);
             }
             SpongeRend.LOGGER.info("benchmark[{}]: joined SRBench (passive={})", label, passive);
+        }
+        String pregenRadius = System.getProperty("spongerend.pregen.test");
+        if (pregenRadius != null && !pregenStarted) {
+            pregenStarted = true;
+            String cmd = "spongerend pregen " + pregenRadius;
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), cmd);
+            SpongeRend.LOGGER.info("benchmark[{}]: pregen test '{}'", label, cmd);
         }
 
         if (ticks++ < STARTUP_TICKS) {

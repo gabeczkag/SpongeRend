@@ -11,6 +11,7 @@
 #   HEADLESS_SHOTS=1         capture Xvfb screenshots every 10 s (0 = off)
 #   HEADLESS_GAME_SHOTS=1    capture an in-game PNG after full load
 #   HEADLESS_UI=1            open the settings + resource screens and capture them
+#   HEADLESS_PREGEN=256      run /spongerend pregen <blocks> after joining a test world
 #   XVFB_BIN=/path/to/Xvfb   override the Xvfb binary
 #
 # First run: scripts/install-xvfb-local.sh (no root needed on Ubuntu).
@@ -24,6 +25,7 @@ BENCH_DISTANCE="${HEADLESS_DISTANCE:-4}"
 SHOTS="${HEADLESS_SHOTS:-1}"
 GAME_SHOTS="${HEADLESS_GAME_SHOTS:-0}"
 UI_PREVIEW="${HEADLESS_UI:-0}"
+PREGEN="${HEADLESS_PREGEN:-}"
 
 if [ "$VERSION" = "--help" ] || [ "$VERSION" = "-h" ]; then
     sed -n '2,20p' "$0"
@@ -99,6 +101,9 @@ if [ "$GAME_SHOTS" = "1" ]; then
 fi
 if [ "$UI_PREVIEW" = "1" ]; then
     SHOT_ARG+=(-PbenchUi=true)
+fi
+if [ -n "$PREGEN" ]; then
+    SHOT_ARG+=(-PpregenTest="$PREGEN")
 fi
 
 set +e

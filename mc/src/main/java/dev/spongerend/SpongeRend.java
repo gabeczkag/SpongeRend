@@ -5,6 +5,8 @@ import org.slf4j.LoggerFactory;
 
 import net.fabricmc.api.ModInitializer;
 
+import dev.spongerend.pregen.PregenCommands;
+
 /**
  * SpongeRend entrypoint. Heavy lifting lives on the client side
  * ({@code dev.spongerend.client}); this class only carries the mod identity
@@ -16,6 +18,7 @@ public class SpongeRend implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        PregenCommands.register();
         LOGGER.info("SpongeRend initialized");
     }
 }

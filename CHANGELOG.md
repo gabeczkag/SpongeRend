@@ -24,6 +24,10 @@
 - **HUD naming**: FULL USAGE/FPS MODE → Full power/FPS saver; SKIP xN → Auto
   relief step N/4–5; dQ/dF/LQ → Queue/light/scale; 1% low now actually reports
   the slowest frames (it used to keep the fastest ones and could exceed FPS).
+- **Horizon-style pregen**: `/spongerend pregen <radius> [circle]` plus
+  status/pause/resume/cancel. Rows of chunks are force-loaded, waited on,
+  unforced and saved, so memory stays bounded; ported from Horizon's
+  `pregen.rs` design, using vanilla worldgen so Fabric mods/worlds still work.
 - **Headless render runner**: `mc/scripts/headless-client.sh` + private Xvfb,
   optional in-game screenshots after full load. For correctness, not FPS.
 - 26.3 post-effect compatibility: requested-post-effect list instead of the
