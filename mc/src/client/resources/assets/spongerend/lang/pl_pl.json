@@ -89,5 +89,7 @@
   "gui.spongerend.advanced.deltaUpdates": "Aktualizacje delta",
   "gui.spongerend.advanced.lightBatching": "Grupowanie światła",
   "gui.spongerend.advanced.profiler": "Profiler",
-  "gui.spongerend.advanced.hint": "0 = bez odciążania · zmiany live"
+  "gui.spongerend.advanced.hint": "0 = bez odciążania · prefetch generuje chunki przed graczem",
+  "gui.spongerend.advanced.prefetch": "Chunk prefetch",
+  "gui.spongerend.advanced.prefetchDistance": "Odległość prefetchu"
 }

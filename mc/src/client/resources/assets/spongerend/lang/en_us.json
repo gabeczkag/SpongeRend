@@ -89,5 +89,7 @@
   "gui.spongerend.advanced.deltaUpdates": "Delta updates",
   "gui.spongerend.advanced.lightBatching": "Light batching",
   "gui.spongerend.advanced.profiler": "Profiler",
-  "gui.spongerend.advanced.hint": "0 = relief off · changes live"
+  "gui.spongerend.advanced.hint": "0 = relief off · prefetch loads chunks ahead",
+  "gui.spongerend.advanced.prefetch": "Chunk prefetch",
+  "gui.spongerend.advanced.prefetchDistance": "Prefetch distance"
 }

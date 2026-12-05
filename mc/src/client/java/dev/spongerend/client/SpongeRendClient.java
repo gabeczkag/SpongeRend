@@ -122,6 +122,9 @@ public class SpongeRendClient implements ClientModInitializer {
         applyAfkLimit();
         //?}
         ResourceMonitor.ensureStarted();
+        //? if >=26.2 {
+        ChunkPrefetch.register();
+        //?}
         SpongeRend.LOGGER.info("SpongeRend client init: native core {} (mode {}, target {} fps)",
                 nativeCore ? "loaded" : "unavailable",
                 CONFIG.modeEnum(), CONFIG.targetFps);

@@ -92,6 +92,10 @@ public final class Config {
     public boolean skipProcessor = true;
     /** Highest relief step the auto-tuner may use (0 = off, 5 = render scale on 1.20–26.1). */
     public int maxSkipLevel = 5;
+    /** Load a small patch of chunks ahead of the player's movement (26.2+). */
+    public boolean chunkPrefetch = true;
+    /** How many chunks ahead the prefetch patch is placed (1–8). */
+    public int prefetchDistance = 3;
     /** How low the Skip Processor may scale the main render target, percent. */
     public int renderScalePct = 50;
 

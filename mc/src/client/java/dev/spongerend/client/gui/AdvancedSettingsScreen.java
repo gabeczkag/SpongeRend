@@ -20,8 +20,8 @@ import static dev.spongerend.client.gui.Widgets.TEXT;
 /**
  * Advanced knobs that do not fit the three main cards: how far the relief
  * ladder may go, the lowest adaptive render distance, the ShaderGuard floor,
- * and the delta/light/profiler switches. Everything applies live and is
- * saved on close.
+ * streaming prefetch, and the delta/light/profiler switches. Two compact
+ * columns keep it inside the 427×240 GUI-scaled viewport.
  */
 public class AdvancedSettingsScreen extends Screen {
     private static final int ROW_H = 24;
@@ -45,11 +45,15 @@ public class AdvancedSettingsScreen extends Screen {
         w = Math.min(380, this.width - 40);
         x = (this.width - w) / 2;
         topY = 38;
-        cardH = CARD_HEADER + 6 * ROW_H + 2;
-        int row = topY + CARD_HEADER;
+        cardH = CARD_HEADER + 4 * ROW_H + 2;
+        int slotW = (w - 3 * CARD_PAD) / 2;
+        int lx = x + CARD_PAD;
+        int rx = lx + slotW + CARD_PAD;
+        int ly = topY + CARD_HEADER;
         int reliefMax = RenderScaleManager.supported() ? 5 : 4;
 
-        Widgets.Slider relief = new Widgets.Slider(x, row, w,
+        // Left column: relief and prefetch.
+        Widgets.Slider relief = new Widgets.Slider(lx, ly, slotW,
                 Component.translatable("gui.spongerend.advanced.relief"),
                 unit -> config.maxSkipLevel = lerp(unit, 0, reliefMax),
                 unit -> {
@@ -59,29 +63,40 @@ public class AdvancedSettingsScreen extends Screen {
         relief.setUnit(toUnit(Math.min(config.maxSkipLevel, reliefMax), 0, reliefMax));
         addRenderableWidget(relief);
 
-        Widgets.Slider minRd = new Widgets.Slider(x, row(row, 1), w,
+        Widgets.Slider minRd = new Widgets.Slider(lx, row(ly, 1), slotW,
                 Component.translatable("gui.spongerend.advanced.minRenderDistance"),
                 unit -> config.minRenderDistance = lerp(unit, 2, 16),
                 unit -> Component.translatable("gui.spongerend.chunks", lerp(unit, 2, 16)));
         minRd.setUnit(toUnit(config.minRenderDistance, 2, 16));
         addRenderableWidget(minRd);
 
-        Widgets.Slider shaderFps = new Widgets.Slider(x, row(row, 2), w,
+        Widgets.Slider shaderFps = new Widgets.Slider(lx, row(ly, 2), slotW,
                 Component.translatable("gui.spongerend.advanced.shaderMinFps"),
                 unit -> config.shaderMinFps = lerp(unit, 15, 90),
                 unit -> Component.literal(lerp(unit, 15, 90) + " FPS"));
         shaderFps.setUnit(toUnit(config.shaderMinFps, 15, 90));
         addRenderableWidget(shaderFps);
 
-        addRenderableWidget(new Widgets.Toggle(x, row(row, 3), w,
+        Widgets.Slider prefetch = new Widgets.Slider(lx, row(ly, 3), slotW,
+                Component.translatable("gui.spongerend.advanced.prefetchDistance"),
+                unit -> config.prefetchDistance = lerp(unit, 1, 8),
+                unit -> Component.translatable("gui.spongerend.chunks", lerp(unit, 1, 8)));
+        prefetch.setUnit(toUnit(config.prefetchDistance, 1, 8));
+        addRenderableWidget(prefetch);
+
+        // Right column: toggles.
+        addRenderableWidget(new Widgets.Toggle(rx, ly, slotW,
                 Component.translatable("gui.spongerend.advanced.deltaUpdates"), config.deltaUpdates,
                 v -> config.deltaUpdates = v));
-        addRenderableWidget(new Widgets.Toggle(x, row(row, 4), w,
+        addRenderableWidget(new Widgets.Toggle(rx, row(ly, 1), slotW,
                 Component.translatable("gui.spongerend.advanced.lightBatching"), config.lightBatching,
                 v -> config.lightBatching = v));
-        addRenderableWidget(new Widgets.Toggle(x, row(row, 5), w,
+        addRenderableWidget(new Widgets.Toggle(rx, row(ly, 2), slotW,
                 Component.translatable("gui.spongerend.advanced.profiler"), config.profiler,
                 v -> config.profiler = v));
+        addRenderableWidget(new Widgets.Toggle(rx, row(ly, 3), slotW,
+                Component.translatable("gui.spongerend.advanced.prefetch"), config.chunkPrefetch,
+                v -> config.chunkPrefetch = v));
 
         int doneY = Math.max(topY + cardH + 2, this.height - 36);
         addRenderableWidget(new Widgets.Button(this.width / 2 - 50, doneY, 100,

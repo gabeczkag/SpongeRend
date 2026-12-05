@@ -24,6 +24,11 @@
 - **HUD naming**: FULL USAGE/FPS MODE → Full power/FPS saver; SKIP xN → Auto
   relief step N/4–5; dQ/dF/LQ → Queue/light/scale; 1% low now actually reports
   the slowest frames (it used to keep the fastest ones and could exceed FPS).
+- **Chunk prefetch (26.2+, singleplayer)**: while the player moves, load a
+  3×3 chunk patch a few chunks ahead with a short-lived loading ticket, so new
+  terrain is ready before it enters view. `chunkPrefetch` / `prefetchDistance`
+  in config, toggle and distance in Advanced. Hides worldgen latency; raw
+  generation is still vanilla.
 - **Horizon-style pregen**: `/spongerend pregen <radius> [circle]` plus
   status/pause/resume/cancel. Rows of chunks are force-loaded, waited on,
   unforced and saved, so memory stays bounded; ported from Horizon's

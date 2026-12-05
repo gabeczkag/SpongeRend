@@ -13,6 +13,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
 import dev.spongerend.SpongeRend;
+import dev.spongerend.client.ChunkPrefetch;
+import dev.spongerend.client.gui.AdvancedSettingsScreen;
 import dev.spongerend.client.gui.ResourceSettingsScreen;
 import dev.spongerend.client.gui.SpongeRendSettingsScreen;
 import net.minecraft.client.Minecraft;
@@ -137,6 +139,12 @@ final class BenchmarkRunner {
                 SpongeRend.LOGGER.info("benchmark[{}]: forced render scale {} ({}x{})", label, forcedScale, w, h);
             }
             SpongeRend.LOGGER.info("benchmark[{}]: joined SRBench (passive={})", label, passive);
+            if (System.getProperty("spongerend.prefetch.test") != null) {
+                var players = server.getPlayerList().getPlayers();
+                if (!players.isEmpty()) {
+                    ChunkPrefetch.testTicket(server.overworld(), players.get(0), 3);
+                }
+            }
         }
         String pregenRadius = System.getProperty("spongerend.pregen.test");
         if (pregenRadius != null && !pregenStarted) {
@@ -181,7 +189,20 @@ final class BenchmarkRunner {
                         image.close();
                     }
                 });
-            } else if (uiTicks >= 18) {
+                mc.setScreenAndShow(new AdvancedSettingsScreen(null));
+            } else if (uiTicks == 20) {
+                File file = outDir.resolve(label + "-advanced.png").toFile();
+                Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), image -> {
+                    try {
+                        image.writeToFile(file);
+                        SpongeRend.LOGGER.info("benchmark[{}]: advanced screenshot {}", label, file);
+                    } catch (IOException e) {
+                        SpongeRend.LOGGER.warn("benchmark[{}]: advanced screenshot failed: {}", label, e.toString());
+                    } finally {
+                        image.close();
+                    }
+                });
+            } else if (uiTicks >= 24) {
                 mc.setScreenAndShow(null);
                 uiPreview = false;
             }

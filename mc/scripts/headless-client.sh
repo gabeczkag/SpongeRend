@@ -12,6 +12,7 @@
 #   HEADLESS_GAME_SHOTS=1    capture an in-game PNG after full load
 #   HEADLESS_UI=1            open the settings + resource screens and capture them
 #   HEADLESS_PREGEN=256      run /spongerend pregen <blocks> after joining a test world
+#   HEADLESS_PREFETCH_TEST=1 add one prefetch ticket in the test world
 #   XVFB_BIN=/path/to/Xvfb   override the Xvfb binary
 #
 # First run: scripts/install-xvfb-local.sh (no root needed on Ubuntu).
@@ -26,6 +27,7 @@ SHOTS="${HEADLESS_SHOTS:-1}"
 GAME_SHOTS="${HEADLESS_GAME_SHOTS:-0}"
 UI_PREVIEW="${HEADLESS_UI:-0}"
 PREGEN="${HEADLESS_PREGEN:-}"
+PREFETCH_TEST="${HEADLESS_PREFETCH_TEST:-}"
 
 if [ "$VERSION" = "--help" ] || [ "$VERSION" = "-h" ]; then
     sed -n '2,20p' "$0"
@@ -104,6 +106,9 @@ if [ "$UI_PREVIEW" = "1" ]; then
 fi
 if [ -n "$PREGEN" ]; then
     SHOT_ARG+=(-PpregenTest="$PREGEN")
+fi
+if [ -n "$PREFETCH_TEST" ]; then
+    SHOT_ARG+=(-PprefetchTest="$PREFETCH_TEST")
 fi
 
 set +e

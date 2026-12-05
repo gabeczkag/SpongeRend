@@ -226,6 +226,20 @@ laptopie 1089 chunków zajęło ~73 s (~15 chunków/s). Pregen nie skraca pierws
 wejścia do świata (tam nadal dominują advancements i kompilacja shaderów), ale
 usuwa pop-in podczas eksploracji i teleportów.
 
+## Chunk prefetch (26.2+, singleplayer)
+
+`chunkPrefetch` (domyślnie on) ładuje na serwerze integrated mały **3×3 patch**
+kilka chunków przed kierunkiem ruchu gracza, z ticketem wygasającym po 5 s.
+Gdy dojedziesz na miejsce, chunk jest już wygenerowany i oświetlony, więc nie
+blokuje serwera. `prefetchDistance` (1–8, domyślnie 3) ustawiasz w
+**O → Zaawansowane → Odległość prefetchu**; toggle **Chunk prefetch** wyłącza
+całość.
+
+To nie przyspiesza samego vanilla worldgenu — ukrywa jego latency. Surowa
+generacja w teście to ~15 chunków/s; prefetch po prostu generuje z wyprzedzeniem.
+Działa w singleplayer/integrated server (client-side mod); na zdalnym serwerze
+musiałby być zainstalowany po stronie serwera.
+
 ## Visibility watchdog (render re-run)
 
 Every 2 s the mod verifies the render state and logs everything:
