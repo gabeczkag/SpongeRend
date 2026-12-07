@@ -25,6 +25,8 @@ public final class Config {
     public int minBudget = 2;
     /** Show the HUD overlay with mode, FPS graph and budget. */
     public boolean hud = true;
+    /** Draw the FPS heartbeat graph (the text panel stays). */
+    public boolean hudGraph = true;
     /** FPS_MODE also runs the Skip Processor ladder (anti CPU-bound relief). */
     public boolean antiCpuBound = true;
     /** Disable Minecraft's "reduce FPS when AFK" limiter (30 fps after minutes idle). */

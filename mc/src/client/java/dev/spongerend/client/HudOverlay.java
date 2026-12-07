@@ -151,43 +151,48 @@ public final class HudOverlay {
         }
 
         // --- FPS heartbeat graph ------------------------------------------
-        //? if >=26.1 {
-        int gx = clampX(HudLayout.Widget.GRAPH, mc);
-        int gy = clampY(HudLayout.Widget.GRAPH, mc);
-        //?} else {
-        //int gx = HudLayout.x(HudLayout.Widget.GRAPH);
-        //int gy = HudLayout.y(HudLayout.Widget.GRAPH);
-        //?}
-        int graphTop = gy + 4;
-        int graphH = 30;
-        int graphBottom = graphTop + graphH;
-
-        gui.fill(gx, gy, gx + HudLayout.Widget.GRAPH.width, gy + HudLayout.Widget.GRAPH.height, 0x900A0E14);
-        int sampleCount = controller.recentFrameTimesInto(GRAPH_SAMPLES, 64);
-        int barW = 2;
-        double fpsMax = 120.0;
-        int targetY = (int) (graphBottom - target / fpsMax * graphH);
-        //? if >=26.1 {
-        gui.verticalLine(gx + 4, graphTop, graphBottom, 0x40C9D4E4);
-        gui.horizontalLine(gx + 4, gx + 4 + sampleCount * barW, targetY, 0x606BC1E3);
-        //?} else {
-        //gui.vLine(gx + 4, graphTop, graphBottom, 0x40C9D4E4);
-        //gui.hLine(gx + 4, gx + 4 + sampleCount * barW, targetY, 0x606BC1E3);
-        //?}
-        for (int i = 0; i < sampleCount; i++) {
-            double s = GRAPH_SAMPLES[i];
-            int h = (int) Math.min(graphH, Math.max(1, s / fpsMax * graphH));
-            int color = s >= target ? 0xFF7EE36B : s >= target * 0.7 ? 0xFFE3C46B : 0xFFE36B6B;
+        boolean showGraph = SpongeRendClient.CONFIG.hudGraph;
+        int gx = 0;
+        int gy = 0;
+        if (showGraph) {
             //? if >=26.1 {
-            gui.verticalLine(gx + 4 + i * barW, graphBottom - h, graphBottom, color);
+            gx = clampX(HudLayout.Widget.GRAPH, mc);
+            gy = clampY(HudLayout.Widget.GRAPH, mc);
             //?} else {
-            //gui.vLine(gx + 4 + i * barW, graphBottom - h, graphBottom, color);
+            //gx = HudLayout.x(HudLayout.Widget.GRAPH);
+            //gy = HudLayout.y(HudLayout.Widget.GRAPH);
             //?}
+            int graphTop = gy + 4;
+            int graphH = 30;
+            int graphBottom = graphTop + graphH;
+
+            gui.fill(gx, gy, gx + HudLayout.Widget.GRAPH.width, gy + HudLayout.Widget.GRAPH.height, 0x900A0E14);
+            int sampleCount = controller.recentFrameTimesInto(GRAPH_SAMPLES, 64);
+            int barW = 2;
+            double fpsMax = 120.0;
+            int targetY = (int) (graphBottom - target / fpsMax * graphH);
+            //? if >=26.1 {
+            gui.verticalLine(gx + 4, graphTop, graphBottom, 0x40C9D4E4);
+            gui.horizontalLine(gx + 4, gx + 4 + sampleCount * barW, targetY, 0x606BC1E3);
+            //?} else {
+            //gui.vLine(gx + 4, graphTop, graphBottom, 0x40C9D4E4);
+            //gui.hLine(gx + 4, gx + 4 + sampleCount * barW, targetY, 0x606BC1E3);
+            //?}
+            for (int i = 0; i < sampleCount; i++) {
+                double s = GRAPH_SAMPLES[i];
+                int h = (int) Math.min(graphH, Math.max(1, s / fpsMax * graphH));
+                int color = s >= target ? 0xFF7EE36B : s >= target * 0.7 ? 0xFFE3C46B : 0xFFE36B6B;
+                //? if >=26.1 {
+                gui.verticalLine(gx + 4 + i * barW, graphBottom - h, graphBottom, color);
+                //?} else {
+                //gui.vLine(gx + 4 + i * barW, graphBottom - h, graphBottom, color);
+                //?}
+            }
+            drawText(gui, font, tr("hud.spongerend.fps", Math.round(fps)),
+                    gx + 10 + sampleCount * barW, graphTop, 0xFFC9D4E4);
+            drawText(gui, font, tr("hud.spongerend.graphTarget", (int) target),
+                    gx + 10 + sampleCount * barW, graphTop + 11, 0xFF6BC1E3);
         }
-        drawText(gui, font, tr("hud.spongerend.fps", Math.round(fps)),
-                gx + 10 + sampleCount * barW, graphTop, 0xFFC9D4E4);
-        drawText(gui, font, tr("hud.spongerend.graphTarget", (int) target),
-                gx + 10 + sampleCount * barW, graphTop + 11, 0xFF6BC1E3);
 
         // --- edit mode overlays -------------------------------------------
         if (HudLayout.isEditMode()) {
