@@ -188,8 +188,10 @@ public class SpongeRendClient implements ClientModInitializer {
                 client.options.renderDistance().set(Math.max(2, Math.min(16, rd)));
                 client.options.simulationDistance().set(6);
                 client.options.framerateLimit().set(260);
-                client.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
-                client.options.particles().set(net.minecraft.server.level.ParticleStatus.MINIMAL);
+                if (!Boolean.getBoolean("spongerend.fasttest.pure")) {
+                    client.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
+                    client.options.particles().set(net.minecraft.server.level.ParticleStatus.MINIMAL);
+                }
                 client.options.ambientOcclusion().set(false);
                 client.options.entityShadows().set(false);
                 SpongeRend.LOGGER.info("fasttest: tuned render distance to {} (clouds off, particles minimal)",

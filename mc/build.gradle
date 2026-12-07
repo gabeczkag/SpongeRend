@@ -134,6 +134,7 @@ loom {
 				vmArg "-Dspongerend.fasttest.world=${project.findProperty('fastworld') ?: 'FastTest'}"
 				vmArg "-Dspongerend.fasttest.rd=${project.findProperty('fastrd') ?: '2'}"
 				vmArg "-Dspongerend.fasttest.gen=${project.findProperty('fastgen') ?: 'normal'}"
+				vmArg "-Dspongerend.fasttest.pure=${project.findProperty('fastpure') ?: 'false'}"
 			}
 		}
 	}
