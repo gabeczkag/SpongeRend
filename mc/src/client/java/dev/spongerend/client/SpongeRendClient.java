@@ -47,6 +47,7 @@ public class SpongeRendClient implements ClientModInitializer {
     private static long lastRamGcAt;
     private static long capOverSince;
     private static long lastCapLogAt;
+    private static boolean fastTuned;
     private static final AdaptiveDistance ADAPTIVE_DISTANCE = new AdaptiveDistance();
     private static int userRenderDistance = -1;
     private static boolean adaptiveDistanceActive;
@@ -178,6 +179,31 @@ public class SpongeRendClient implements ClientModInitializer {
         //?}
 
                 ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            //? if >=26.2 {
+            FastTest.tick(client);
+            //?}
+            if (Boolean.getBoolean("spongerend.fasttest") && client.player != null && !fastTuned) {
+                fastTuned = true;
+                int rd = Integer.getInteger("spongerend.fasttest.rd", 8);
+                client.options.renderDistance().set(Math.max(2, Math.min(16, rd)));
+                client.options.simulationDistance().set(6);
+                client.options.framerateLimit().set(260);
+                client.options.cloudStatus().set(net.minecraft.client.CloudStatus.OFF);
+                client.options.particles().set(net.minecraft.server.level.ParticleStatus.MINIMAL);
+                client.options.ambientOcclusion().set(false);
+                client.options.entityShadows().set(false);
+                SpongeRend.LOGGER.info("fasttest: tuned render distance to {} (clouds off, particles minimal)",
+                        client.options.renderDistance().get());
+            }
+            if (Boolean.getBoolean("spongerend.autowalk") && client.player != null) {
+                boolean active = client.gui.screen() == null;
+                client.options.keyUp.setDown(active);
+                client.options.keySprint.setDown(active);
+                client.options.keyJump.setDown(active && client.player.tickCount % 10 == 0);
+                if (active) {
+                    client.player.setSprinting(true);
+                }
+            }
             //? if >=26.1 {
             applyAfkLimit();
             //?}

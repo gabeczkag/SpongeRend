@@ -96,6 +96,8 @@ public final class Config {
     public boolean chunkPrefetch = true;
     /** How many chunks ahead the prefetch patch is placed (1–8). */
     public int prefetchDistance = 3;
+    /** Hard FPS cap override (0 = use the vanilla 10–260 option). */
+    public int maxFpsOverride = 0;
     /** How low the Skip Processor may scale the main render target, percent. */
     public int renderScalePct = 50;
 

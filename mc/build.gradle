@@ -126,6 +126,18 @@ loom {
 
 	// Automated benchmark run: ./gradlew :26.2:runClient -Pbench=label [-PbenchPassive=true]
 	// Joins the pre-generated BenchWorld and teleports around measuring FPS.
+	if (project.hasProperty('fasttest')) {
+		runs {
+			client {
+				vmArg "-Dspongerend.fasttest=true"
+				vmArg "-Dspongerend.autowalk=${project.findProperty('autowalk') ?: 'true'}"
+				vmArg "-Dspongerend.fasttest.world=${project.findProperty('fastworld') ?: 'FastTest'}"
+				vmArg "-Dspongerend.fasttest.rd=${project.findProperty('fastrd') ?: '2'}"
+				vmArg "-Dspongerend.fasttest.gen=${project.findProperty('fastgen') ?: 'normal'}"
+			}
+		}
+	}
+
 	if (project.hasProperty('bench')) {
 		runs {
 			client {
